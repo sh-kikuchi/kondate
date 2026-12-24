@@ -1,0 +1,185 @@
+# 料理AIエージェント 設計書
+
+- 版：1.0
+- 元にした文書：`requirements.md` 1.2版、`glossary.md` 0.2版
+
+## 1. 決めたこと
+
+| 項目 | 選んだ案 | 選ばなかった案と理由 |
+|---|---|---|
+| 画面 | Vue 3のSPA。GhostPHPはJSON APIだけを返す | PHPテンプレートにVueを埋め込む案。状態の受け渡しが増え、Revuekitzを活かしにくい |
+| 使う場所 | 自分のPCと、同じネットワークのスマホ。ログインなし | 公開する案。ログインと、AIの使いすぎ対策が必要になる。公開するなら先にログインを足す |
+| 週間メニューの作り方 | 1回目で7日分の料理名を決め、その後1日ずつ詳細を作る | 1回で全部作る案。待ち時間が長く、途中で失敗すると全部やり直しになる |
+| AIの切り替え | 「レシピを考える役」を差し替え可能にする | サービスの中でAIを直接呼ぶ案。AIなしの動作とテストが難しくなる |
+| 案の置き場所 | AIの案もDBに入れ、`is_saved=0` にする | 画面だけで持つ案。画面を閉じると消え、確認後の再判定もしにくい |
+
+## 2. 全体の流れ
+
+```mermaid
+flowchart LR
+  UI["画面<br/>Vue + Revuekitz"] --> C[Controller]
+  C --> S[Service]
+  S --> G["考える役<br/>RecipeGenerator"]
+  G --> K["検査<br/>RecipeCheck"]
+  K -->|通った| DB[(DB)]
+  K -->|作り直し| G
+  DB --> UI
+```
+
+**AIの出力は、必ず検査を通ってからDBと画面に届く。** 例外は作らない。
+
+## 3. DB
+
+```mermaid
+erDiagram
+  avoided_ingredients ||--o{ avoided_words : has
+  recipes ||--o{ recipe_ingredients : has
+  recipes ||--o{ recipe_steps : has
+  menus ||--|{ menu_days : has
+  menus ||--o{ menu_inputs : has
+  recipes |o--o{ menu_days : used_in
+  menu_days |o--o{ menu_days : cooked_on
+```
+
+すべてのテーブルに `id`、`created_at`、`updated_at` を付ける。
+
+| テーブル | 列 | 補足 |
+|---|---|---|
+| `ingredients` | `name`（重複不可）、`is_staple`、`reference_price` | 常備品と値段の一覧。すべての食材を登録する場所ではない |
+| `avoided_ingredients` | `name`、`kind`（`allergy`/`dislike`） | |
+| `avoided_words` | `avoided_ingredient_id`、`word`、`verdict`（`ng`/`ok`） | 同じ避けたい食材の中で `word` は重複不可 |
+| `recipes` | `type`（`ai`/`link`）、`title`、`difficulty`、`minutes`、`servings`、`url`、`site_name`、`memo`、`is_saved`、`can_batch_cook` | |
+| `recipe_ingredients` | `recipe_id`、`name`、`quantity`、`unit` | `ingredients` とは名前で照合する。外部キーは張らない |
+| `recipe_steps` | `recipe_id`、`step_no`、`body` | お気に入りリンクでは0件 |
+| `menus` | `start_date`、`budget`、`use_batch_cooking` | |
+| `menu_days` | `menu_id`、`date`、`difficulty`、`recipe_id`、`cooked_on_day_id`、`reason`、`status` | `status` は `empty`/`planned`/`ready` |
+| `menu_inputs` | `menu_id`、`name`、`amount_text` | その献立を作ったときの手元の食材 |
+| `llm_logs` | `purpose`、`provider`、`input_tokens`、`output_tokens`、`result` | 1日の上限の判定にも使う |
+
+- **値段**は「1回買う分」で登録する（例：玉ねぎ3個 198円なら198）。買い物リストに載った食材ごとに1回分を足す。使う量からの換算はしない
+- **買い物リスト**は保存しない。毎回計算する
+- **案の掃除**：保存されず、献立にも使われていない案は、30日で消す
+
+## 4. 考える役（RecipeGenerator）
+
+インターフェースを1つ決め、中身を差し替える。
+
+| 実装 | 使う場面 |
+|---|---|
+| `ApiRecipeGenerator` | APIを契約しているとき |
+| `SavedRecipeGenerator` | AIなしのとき。保存したレシピから選ぶ |
+| `FakeRecipeGenerator` | 開発と自動テスト。決まった答えを返す |
+
+- `RecipeGeneratorFactory` が、設定と1日の上限を見て選ぶ
+- API呼び出し中のエラーは `SavedRecipeGenerator` に切り替え、画面に理由を出す
+- どのAIのAPIを使うかは、契約するときに決める。違いは `ApiRecipeGenerator` の中に閉じ込める
+- 手貼り版（指示文を自分でチャットに貼る方式）は作らない。必要になったら実装を1つ足す
+
+### AIに任せる範囲
+
+| 段階 | 動き方 |
+|---|---|
+| 1 とっさの一品 | 1回の呼び出しで2〜3案を受け取る |
+| 3 週間メニュー | AIがツールを選びながら進める（エージェント） |
+
+週間メニューでAIが使えるツールは、次の3つに限る。
+
+1. `search_saved_recipes`：条件に合う保存レシピを探す
+2. `check_recipe`：案が検査を通るか調べる
+3. `submit_menu`：7日分の案を提出する
+
+AIがDBに直接書き込むツールは渡さない。ツールの呼び出しは1回の依頼につき10回までとする。
+
+## 5. 検査（RecipeCheck）
+
+1つの検査を1つの部品にし、順番に通す。結果は `ok`、`needs_check`、`ng` と、その理由を返す。
+
+| 検査 | 内容 | 段階 |
+|---|---|---|
+| 形式 | 決めたJSONの形になっているか | 1 |
+| 避けたい食材 | `glossary.md` 2章の判定 | 1 |
+| 手元の食材 | とっさの一品で、手元と常備品だけか | 1 |
+| 難易度 | 時間と工程数が範囲内か | 1 |
+| 加熱 | 肉・魚・卵を使うのに、加熱の手順がないものを落とす | 1 |
+| 重複 | 同じレシピが1週間に2回ないか | 3 |
+| つくりおき | 食べる日が、作った翌日から2日後までか | 4 |
+| 献立の偏り | 似た料理が続いていないか（**将来の候補**、9章） | 未定 |
+
+- `ng` のときは、理由を添えてAIに作り直させる。2回までとし、それでもだめなら案を出さず理由を示す
+- `needs_check` のときは、本人に聞く。答えたあと、AIを呼ばずに検査だけをやり直す
+- 加熱の検査は言葉の有無を見るだけの補助。火が通ったかは本人が確かめる
+
+## 6. API
+
+GhostPHPのルーターは `/menus/3` のような可変のパスと、ハイフンを扱えない。IDは、GETではクエリ、それ以外では本文で渡す。
+
+| メソッドとパス | 内容 | 段階 |
+|---|---|---|
+| `GET api/status` | AIが使えるか、使えない理由、CSRFトークン | 1 |
+| `POST api/quick_dishes` | とっさの一品の案を作る | 1 |
+| `GET api/recipes`、`GET api/recipe?id=` | 一覧、1件 | 1 |
+| `POST api/recipes`、`PUT`、`DELETE` | リンクの登録、保存の切り替え、削除 | 2 |
+| `GET`・`POST`・`DELETE api/avoided_ingredients` | 避けたい食材 | 1 |
+| `POST api/avoided_words/suggest` | 避ける言葉の案をAIに出させる | 1 |
+| `PUT api/avoided_words` | 「使える」「避ける」を保存する | 1 |
+| `GET`・`PUT api/ingredients` | 常備品と値段 | 1、5 |
+| `POST api/menus` | 7日分の料理名を決める | 3 |
+| `POST api/menu_days/fill` | 1日分の詳細を作る。作り直しも同じ | 3 |
+| `GET api/menu?id=` | 献立、買い物リスト、合計 | 3 |
+
+エラーの形をそろえる。ただし入力の検証エラーだけは、GhostPHPの標準の形（400と `errorMessages`）のまま使う。
+
+```json
+{ "error": { "code": "AI_UNAVAILABLE", "message": "AIが未設定のため、保存したレシピから探しました" } }
+```
+
+## 7. 画面
+
+| 画面 | 主に使うRevuekitzの部品 | 段階 |
+|---|---|---|
+| とっさの一品 | `TextField`、`ChipText`、`RadioField`、`CardFlame`、`LoadingLoader` | 1 |
+| レシピ詳細 | `CardFlame`、`ModalDialog`。食材と手順は普通のリスト | 1 |
+| 設定（避けたい食材、常備品、値段） | `EditableTable`、`TabPanel` | 1、5 |
+| レシピ一覧 | `DataTable`、`ChipText` | 2 |
+| 献立と買い物リスト | `CardFlame`、`CheckBoxField` | 3 |
+
+- 下部の固定メニューで切り替える。`NavBar` は横から出るメニュー用なので、自作する。スマホの幅を基準に作る
+- `BasicList` と `ToDoList` は使わない。あとから変わったデータに表示が追いつかない作りのため（v1.5.1で確認）
+
+## 8. GhostPHPで先に対応すること
+
+動かして確認した制約。段階1の前に片付ける。
+
+| 制約 | 対応 |
+|---|---|
+| `Response` に `namespace` がなく、クラスを読み込めない | 作成済みの修正プロンプトを適用する |
+| ドメイン直下に置くと、パスが空になり、リダイレクトも壊れる | 同じ修正プロンプトで直る |
+| DIがインターフェースを組み立てられない | 本体は変えない。`RecipeGeneratorFactory`（具体クラス）を注入する |
+| 期限切れでもセッションが残る | 対応済み（v4.5） |
+
+## 9. 将来の候補：料理の特徴のオントロジー
+
+段階3が動き、献立の偏りが気になったら足す。
+
+- 料理の特徴（主役・調理法・味）30語ほどと、その関係（炒める → 油を使う）を持つ
+- 追加するもの：特徴の表、レシピとの対応表、「献立の偏り」の検査
+- 既存のテーブルとAPIは変えない
+
+## 10. テスト
+
+- 自動テストでは `FakeRecipeGenerator` だけを使い、外部と通信しない
+- 検査は部品ごとに、通る例・落ちる例・要確認の例を1つ以上書く
+- 要件の受け入れ条件のID（F1-1など）をテスト名に入れ、漏れを探せるようにする
+- 偽のAIに、壊れたJSON・避けたい食材入り・時間超過を返させ、検査が止めることを確かめる
+
+## 11. 段階1で作るもの
+
+テーブルは `ingredients`、`avoided_ingredients`、`avoided_words`、`recipes`、`recipe_ingredients`、`recipe_steps`、`llm_logs` の7つ。
+
+1. GhostPHPの対応（8章）
+2. テーブルと初期データ（常備品）
+3. 避けたい食材の登録と判定
+4. 検査の仕組みと、偽のAI
+5. とっさの一品のAPI
+6. 画面
+7. APIをつなぐ（契約してから。1〜6は契約なしで進められる）
