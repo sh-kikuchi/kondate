@@ -1,7 +1,12 @@
-<?php include('templates/layouts/header.php'); ?>
-<div class="container">
-    <h1>500</h1>
-    <p>Oops! Something went wrong on our end.</p>
-    <a href="<?php echo route(''); ?>">Go Back Home</a>
-</div>
-<?php include('templates/layouts/footer.php'); ?>
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>エラーが発生しました | kondate</title>
+</head>
+<body>
+    <h1>エラーが発生しました</h1>
+    <p>時間をおいて、もう一度お試しください。</p>
+</body>
+</html>

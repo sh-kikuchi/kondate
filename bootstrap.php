@@ -18,7 +18,7 @@ use app\aura\https\Redirect;
  * Execution Flow:
  * 1. Instantiate the AutoloadManager
  * 2. Load environment variables from .env
- * 3. Register directories (utils, interfaces, config) for autoloading
+ * 3. Register directories (utils, config) for autoloading
  * 4. Activate the autoloader
  * 5. Set the template base paths (absolute, so rendering does not depend on the working directory)
  *
@@ -37,7 +37,6 @@ $dotenv->load();
 
 // Register directories for autoloading
 $autoloader->registerDir(__DIR__ . '/aura/utils/functions');
-$autoloader->registerDir(__DIR__ . '/interfaces/repositories');
 $autoloader->registerDir(__DIR__ . '/config');
 
 // Activate autoloader

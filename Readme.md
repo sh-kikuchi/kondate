@@ -1,193 +1,60 @@
-# Ghost PHP
+# kondate
 
-## 1. Overview（概要）
+食材と条件を渡すと、作る料理が決まり、食材と手順が見られるアプリです。
+[GhostPHP](https://github.com/sh-kikuchi/GhostPHP) v4.6（JSON API）と、Vue 3 + Revuekitz（画面）で作ります。
 
-- **Ghost PHP** は、私が開発したプライベートな PHP フレームワークです。
-- [ドキュメントはこちら / You can find the documentation here](https://sh-revue.net/projects/ghostphp)
+自分のPCと、同じネットワークのスマホで使う前提です。ログイン機能はありません。
 
-## 2. Architecture（アーキテクチャ）
+## 書類
 
-```mermaid
-sequenceDiagram
-    actor Client
-    participant index.php
-    participant Controller
-    participant Service
-    participant Repository
-    participant Database
+- [docs/design.md](docs/design.md)：設計
+- [docs/tasks.md](docs/tasks.md)：作業の順番と完了条件
+- [docs/ai-log.md](docs/ai-log.md)：AIとの作業の記録
+- [CLAUDE.md](CLAUDE.md)：AIに渡す開発のルール
 
-    Client->>index.php: HTTP Request
-    index.php->>Controller: Route
-    Controller->>Service: Execute
-    Service->>Repository: CRUD
-    Repository->>Database: Query
-    Database-->>Repository: Result
-    Repository-->>Service: Entity
-    Service-->>Controller: Result
-    Controller-->>Client: HTML / JSON
-```
+## 必要なもの
 
-### ■ Layer Responsibilities
-- index.php
-  - アプリケーションのエントリーポイント。
-  - bootstrap.php を読み込み、アプリケーションを初期化する。
-  - ルーティングを定義し、HTTPリクエストを処理する。
-  - The application's entry point. Loads `bootstrap.php`, initializes the application, defines routes, and dispatches incoming HTTP requests.
-  - 
-- Router
-  - HTTPリクエストを対応する Controller に振り分ける。
-  - Routes incoming HTTP requests to controllers.
+- PHP 8.4 以上（`pdo_mysql`）
+- Composer
+- MySQL 8
 
-- Controller
-  - HTTPリクエストを受け取り、Service を呼び出す。
-  - 必要に応じて Response を返す。
-  - ビジネスロジックは持たず、各レイヤーの橋渡しを担当する。
-  - Receives HTTP requests, delegates processing to services, and returns the appropriate response while remaining free of business logic.
-
-- HttpRequest
-  - 入力データの検証・整形
-  - Validation / Data shaping
-
-- Service
-  - ユースケース単位のビジネスロジック
-  - Repository を通じてデータを取得・保存
-  - Implements business logic and coordinates data access through repositories.
-
-- Response
-  - Service の返したデータを最終形式（JSON / HTML）に変換
-  - Transforms service results into JSON or HTML responses.
-
-- Repository
-  - データアクセス（CRUD）をカプセル化
-  - Entity を用いてDBとデータをやり取りする
-  - Encapsulates data access and persists entities.
-
-- Entity
-  - データベースとやり取りするデータ構造
-
-### ■ Thin Framework Philosophy
-
-Ghost PHP は Thin Framework を志向しています。
-
-最小限の構造のみを提供しつつ、強いレイヤー分離と拡張前提の設計を採用しています。
-
-従来の開発現場では、Controller と Service の両方にロジックが分散し、責務が曖昧になるケースが見られることがありました。Ghost PHP ではこの構造を整理し、ビジネスロジックを Service に集約することで、責務の明確化や可読性の向上を目指しました。
-
-また現代の開発環境では、AIによるコード生成、ライブラリ選定の高速化、開発スタイルの多様化が進んでいます。
-
-そのため Ghost PHP は、すべてを内包するフレームワークではなく、拡張可能な最小限の基盤を提供することを目的としています。
-
-
-## 3. Directory（ディレクトリ構成）
-
-```txt
-├─aura
-│  ├─database       // DB接続
-│  ├─https          // リクエスト・レスポンス管理
-│  ├─routes         // ルーティング
-│  └─utils
-│      ├─commands    // CLIコマンド処理
-│      └─functions   // 主にView用関数
-├─config             // 設定ファイル
-├─controllers        // コントローラークラス
-├─requests           // フォームデータ管理クラス
-├─interfaces         // 各種インターフェース
-├─logs               // ログ
-├─migrations         // マイグレーション
-│  ├─csv
-│  ├─migrate
-│  └─seed
-├─entities
-├─repositories
-├─public             // 公開用アセット
-│  └─assets
-│      ├─css
-│      ├─img
-│      └─js
-├─services           // サービス層
-├─storage            // 一時ファイルなど
-│  ├─csv
-│  └─doc
-└─templates          // テンプレート
-    ├─errors         // エラーページ
-    └─layouts        // ヘッダー・フッター
-```
-
-## 4. Dependencies
-- guzzlehttp/guzzle
-- vlucas/phpdotenv
-- phpunit/phpunit
-- phpmailer/phpmailer
-  
-## 5. Set up（セットアップ）
-
-### ■ プロジェクトのクローンと依存パッケージのインストール / Clone & Install
+## 準備
 
 ```bash
-git clone https://github.com/sh-kikuchi/GhostPHP.git
-cd GhostPHP
+git clone https://github.com/sh-kikuchi/kondate.git
+cd kondate
 composer install
+cp .env.dev .env
 ```
 
-### ■ データベース接続設定 / Connect Database
+`.env` のDB接続を、自分の環境に合わせて直します。
+AIのAPIキーは `.env` にだけ書きます。`.env.dev` はGitに入るので書かないでください。空のままでも動きます。
 
-- プロジェクト直下に `.env` ファイルを作成し、以下のように設定してください:
-
-```env
-DB_HOST = 'localhost'
-DB_NAME = 'test'
-DB_USER = 'root'
-DB_PASS = ''
-PASSWORD = 'password'
-```
-
-### ■ マイグレーションとシーディング / Migration & Seeding
-
-- テーブルを作成します:
+## 起動
 
 ```bash
-php ghost migrate
+php -S 127.0.0.1:8000
 ```
 
-- テーブルに初期データを挿入します:
+リポジトリの直下をWebサーバーの公開フォルダに置かないでください。`.env` が外から見えるおそれがあります。
+
+## 確認コマンド
 
 ```bash
-php ghost seed
+vendor/bin/phpunit
 ```
 
-### ■ CSVによるデータのインポート・エクスポート / CSV Import & Export
-
-#### インポート（例：usersテーブル）
-
-`Storage/csv` に `users.csv` を配置し、以下を実行:
+## GhostPHPの更新を取り込む
 
 ```bash
-php ghost importCSV users
+git remote add -t v4.x ghostphp https://github.com/sh-kikuchi/GhostPHP.git   # 初回だけ
+git remote set-url --push ghostphp no_push                                   # 初回だけ
+git fetch ghostphp
+git merge ghostphp/v4.x
 ```
 
-#### エクスポート（例：postsテーブル）
+kondateではGhostPHPの見本（User・Postなど）を消しています。本体側で見本が変わると衝突するので、消したままにします（`git rm <ファイル>`）。
 
-```bash
-php ghost exportCSV posts
-```
+## ライセンス
 
-### ■ メール設定
-- Ghost PHP はデフォルトで SMTP によるメール送信に対応しています。
-- 開発環境では smtp4dev を使用し、ローカルでメール送信をエミュレートする構成を推奨しています（事前セットアップが必要です）。
-- .env に以下の設定を記述してください。
-
-```
-MB_LANGUAGE=Japanese
-MB_INTERNAL_ENCODING=UTF-8
-
-SMTP_HOST=localhost
-SMTP_PORT=2525
-
-SMTP_USER=
-SMTP_PASS=
-
-SMTP_AUTH=false
-SMTP_SECURE=false
-
-MAIL_FROM=test@example.com
-```
+[LICENSE](LICENSE)

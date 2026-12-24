@@ -3,3 +3,6 @@ parameters:
 
     paths:
         - .
+
+    excludePaths:
+        - frontend (?)

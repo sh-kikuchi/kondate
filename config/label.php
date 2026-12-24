@@ -12,6 +12,6 @@ class LABEL {
      * @var array
      */
     const HEADER = [
-        'title' => 'Ghost PHP'
+        'title' => 'kondate'
     ];
 }

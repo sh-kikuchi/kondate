@@ -1,4 +1,4 @@
-# 料理AIエージェント
+# kondate（料理AIエージェント）
 
 食材と条件を渡すと、作る料理が決まり、食材と手順が見られるアプリ。
 GhostPHP（JSON API）と、Vue 3 + Revuekitz（画面）で作る。
