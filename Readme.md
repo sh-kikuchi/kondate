@@ -7,6 +7,8 @@
 
 ## 書類
 
+- [docs/requirements.md](docs/requirements.md)：要件と受け入れ条件
+- [docs/glossary.md](docs/glossary.md)：用語と判定のルール
 - [docs/design.md](docs/design.md)：設計
 - [docs/tasks.md](docs/tasks.md)：作業の順番と完了条件
 - [docs/ai-log.md](docs/ai-log.md)：AIとの作業の記録
