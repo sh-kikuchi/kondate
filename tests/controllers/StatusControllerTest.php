@@ -1,0 +1,51 @@
+<?php
+
+use PHPUnit\Framework\Attributes\PreserveGlobalState;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
+use PHPUnit\Framework\TestCase;
+use app\aura\utils\Session;
+use app\controllers\StatusController;
+use app\services\StatusService;
+
+class StatusControllerTest extends TestCase
+{
+    private function show(): string
+    {
+        $controller = new StatusController(new Session(), new StatusService());
+
+        // Response opens an output buffer in its constructor
+        $controller->show();
+        return ob_get_clean();
+    }
+
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
+    public function test_F8_1_returns_status_and_csrf_token_without_a_key(): void
+    {
+        $_ENV['AI_API_KEY'] = '';
+
+        $body = json_decode($this->show(), true);
+
+        $this->assertSame(200, http_response_code());
+        $this->assertSame(
+            ['ai_available', 'ai_unavailable_reason', 'csrf_token'],
+            array_keys($body)
+        );
+        $this->assertFalse($body['ai_available']);
+        $this->assertSame('AIは未設定です', $body['ai_unavailable_reason']);
+        $this->assertNotEmpty($body['csrf_token']);
+        $this->assertSame($_SESSION['csrf_token']['api'], $body['csrf_token']);
+    }
+
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
+    public function test_api_key_is_never_in_the_response(): void
+    {
+        $_ENV['AI_API_KEY'] = 'dummy-secret-key';
+
+        $body = $this->show();
+
+        $this->assertStringContainsString('"ai_available":true', $body);
+        $this->assertStringNotContainsString('dummy-secret-key', $body);
+    }
+}

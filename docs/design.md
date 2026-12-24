@@ -1,7 +1,7 @@
 # 料理AIエージェント 設計書
 
 - 版：1.0
-- 元にした文書：`requirements.md` 1.2版、`glossary.md` 0.2版
+- 元にした文書：`requirements.md` 0.1版、`glossary.md` 0.1版
 
 ## 1. 決めたこと
 
