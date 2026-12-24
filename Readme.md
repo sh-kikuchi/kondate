@@ -19,6 +19,7 @@
 - PHP 8.4 以上（`pdo_mysql`）
 - Composer
 - MySQL 8
+- Node.js 22.22 以上か 24.15 以上
 
 ## 準備
 
@@ -27,6 +28,7 @@ git clone https://github.com/sh-kikuchi/kondate.git
 cd kondate
 composer install
 cp .env.dev .env
+cd frontend && npm install
 ```
 
 `.env` のDB接続を、自分の環境に合わせて直します。
@@ -34,9 +36,14 @@ AIのAPIキーは `.env` にだけ書きます。`.env.dev` はGitに入るの�
 
 ## 起動
 
+ターミナルを2つ使います。
+
 ```bash
-php -S 127.0.0.1:8000
+php -S 127.0.0.1:8000        # API（リポジトリの直下で）
+cd frontend && npm run dev   # 画面
 ```
+
+ブラウザで http://localhost:5173 を開きます。
 
 リポジトリの直下をWebサーバーの公開フォルダに置かないでください。`.env` が外から見えるおそれがあります。
 
@@ -44,6 +51,7 @@ php -S 127.0.0.1:8000
 
 ```bash
 vendor/bin/phpunit
+cd frontend && npm run test && npm run type-check && npm run build
 ```
 
 ## GhostPHPの更新を取り込む
