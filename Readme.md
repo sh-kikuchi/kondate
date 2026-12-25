@@ -34,6 +34,22 @@ cd frontend && npm install
 `.env` のDB接続を、自分の環境に合わせて直します。
 AIのAPIキーは `.env` にだけ書きます。`.env.dev` はGitに入るので書かないでください。空のままでも動きます。
 
+MySQLに、普段使うDBとテスト用のDBを作ります。
+
+```sql
+CREATE DATABASE IF NOT EXISTS kondate CHARACTER SET utf8mb4;
+CREATE DATABASE IF NOT EXISTS kondate_test CHARACTER SET utf8mb4;
+```
+
+`kondate_test` のテーブルは、テストのたびに消して作り直します。自分のデータは入れないでください。
+
+テーブルと、常備品の初期データを作ります。何度流しても重複しません。
+
+```bash
+php ghost migrate
+php ghost seed
+```
+
 ## 起動
 
 ターミナルを2つ使います。

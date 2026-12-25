@@ -42,11 +42,12 @@ erDiagram
 ```
 
 すべてのテーブルに `id`、`created_at`、`updated_at` を付ける。
+文字の比べ方は `utf8mb4_0900_bin` にする。MySQLの標準では「こま」と「ごま」が同じ言葉になるため。
 
 | テーブル | 列 | 補足 |
 |---|---|---|
 | `ingredients` | `name`（重複不可）、`is_staple`、`reference_price` | 常備品と値段の一覧。すべての食材を登録する場所ではない |
-| `avoided_ingredients` | `name`、`kind`（`allergy`/`dislike`） | |
+| `avoided_ingredients` | `name`（重複不可）、`kind`（`allergy`/`dislike`） | 同じ食材を両方の種類には登録できない |
 | `avoided_words` | `avoided_ingredient_id`、`word`、`verdict`（`ng`/`ok`） | 同じ避けたい食材の中で `word` は重複不可 |
 | `recipes` | `type`（`ai`/`link`）、`title`、`difficulty`、`minutes`、`servings`、`url`、`site_name`、`memo`、`is_saved`、`can_batch_cook` | |
 | `recipe_ingredients` | `recipe_id`、`name`、`quantity`、`unit` | `ingredients` とは名前で照合する。外部キーは張らない |
