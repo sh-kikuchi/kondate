@@ -30,6 +30,7 @@ abstract class DatabaseTestCase extends TestCase
         'avoided_words',
         'avoided_ingredients',
         'ingredients',
+        'users',
     ];
 
     /**

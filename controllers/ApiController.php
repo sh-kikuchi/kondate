@@ -15,7 +15,7 @@ abstract class ApiController extends Controller {
     /**
      * @param Session $session 受け取ることでセッションが始まる（CSRFトークンに使う）
      */
-    public function __construct(Session $session) {
+    public function __construct(protected Session $session) {
         parent::__construct();
     }
 
@@ -49,6 +49,49 @@ abstract class ApiController extends Controller {
      */
     protected function alreadyExists(string $message): void {
         $this->error(409, 'Conflict', 'ALREADY_EXISTS', $message);
+    }
+
+    /**
+     * ログインできていないことを、401で返す。
+     *
+     * @param string $code エラーの種類
+     * @param string $message 画面に出す文言
+     * @return void
+     */
+    protected function unauthorized(string $code, string $message): void {
+        $this->error(401, 'Unauthorized', $code, $message);
+    }
+
+    /**
+     * ログイン中の人を、画面に返す形で返す。
+     *
+     * @return array{display_name: string}|null ログインしていなければnull
+     */
+    protected function currentUser(): ?array {
+        return isset($_SESSION['user']) ? ['display_name' => $_SESSION['user']['display_name']] : null;
+    }
+
+    /**
+     * ログインしているかを確かめる。していなければ401を返す。
+     *
+     * @return bool ログインしていればtrue。falseのとき、呼び出し元は何もせず終わる
+     */
+    protected function isLoggedIn(): bool {
+        if (isset($_SESSION['user'])) {
+            return true;
+        }
+
+        $this->unauthorized('LOGIN_REQUIRED', 'ログインしていないか、時間が経って切れました。ログインしてください。');
+        return false;
+    }
+
+    /**
+     * データを変えてよいかを、ログインとCSRFトークンで確かめる。だめなら401か403を返す。
+     *
+     * @return bool 変えてよければtrue。falseのとき、呼び出し元は何もせず終わる
+     */
+    protected function acceptsChange(): bool {
+        return $this->isLoggedIn() && $this->acceptsToken();
     }
 
     /**

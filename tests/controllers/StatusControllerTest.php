@@ -33,13 +33,24 @@ class StatusControllerTest extends TestCase
 
         $this->assertSame(200, http_response_code());
         $this->assertSame(
-            ['ai_available', 'ai_unavailable_reason', 'csrf_token'],
+            ['ai_available', 'ai_unavailable_reason', 'user', 'csrf_token'],
             array_keys($body)
         );
         $this->assertFalse($body['ai_available']);
         $this->assertSame('AIは未設定です', $body['ai_unavailable_reason']);
+        $this->assertNull($body['user']);
         $this->assertNotEmpty($body['csrf_token']);
         $this->assertSame($_SESSION['csrf_token']['api'], $body['csrf_token']);
+    }
+
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
+    public function test_F9_2_returns_the_name_of_the_logged_in_user(): void
+    {
+        session_start();
+        $_SESSION['user'] = ['id' => 7, 'display_name' => 'はなこ'];
+
+        $this->assertSame(['display_name' => 'はなこ'], json_decode($this->show(), true)['user']);
     }
 
     #[RunInSeparateProcess]

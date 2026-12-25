@@ -2,15 +2,13 @@
 
 namespace app\controllers;
 
-use app\aura\Controller;
-use app\aura\https\Response;
 use app\aura\utils\Session;
 use app\services\StatusService;
 
 /**
  * 画面が最初に必要とする情報を返す。
  */
-class StatusController extends Controller {
+class StatusController extends ApiController {
     /**
      * @param Session $session 受け取ることでセッションが始まる（CSRFトークンに使う）
      * @param StatusService $statusService AIが使えるかを調べる処理
@@ -19,18 +17,19 @@ class StatusController extends Controller {
         Session $session,
         private StatusService $statusService
     ) {
-        parent::__construct();
+        parent::__construct($session);
     }
 
     /**
-     * GET api/status：AIが使えるか、使えない理由、CSRFトークンを返す。
+     * GET api/status：AIが使えるか、使えない理由、ログイン中の人、CSRFトークンを返す。
      *
      * @return void
      */
     public function show(): void {
-        (new Response())->status(200, 'OK')->json([
+        $this->json([
             ...$this->statusService->aiStatus(),
+            'user' => $this->currentUser(),
             'csrf_token' => $this->setToken('api'),
-        ])->send();
+        ]);
     }
 }

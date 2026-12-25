@@ -39,9 +39,10 @@ class AvoidedIngredientControllerTest extends TestCase
      * @param array<string, mixed> $results Serviceのメソッド名と戻り値。空なら、Serviceが呼ばれないことを確かめる
      * @param Request|null $request 入力
      * @param string $token 送るCSRFトークン（正しい値は token）
+     * @param bool $loggedIn ログインしているか
      * @return array{int, array} ステータスコードと本文
      */
-    private function call(string $controller, string $action, array $results, ?Request $request = null, string $token = 'token'): array
+    private function call(string $controller, string $action, array $results, ?Request $request = null, string $token = 'token', bool $loggedIn = true): array
     {
         $service = $this->createMock(AvoidedIngredientService::class);
         foreach ($results as $method => $result) {
@@ -53,6 +54,7 @@ class AvoidedIngredientControllerTest extends TestCase
 
         $instance = new $controller(new Session(), $service);
         $_SESSION['csrf_token']['api'] = 'token';
+        $_SESSION['user'] = $loggedIn ? ['id' => 1, 'display_name' => 'はなこ'] : null;
         $_POST['csrf_token'] = $token;
 
         // Response は、組み立てるときに出力のバッファを始める
@@ -100,6 +102,24 @@ class AvoidedIngredientControllerTest extends TestCase
         $this->assertSame([200, ['deleted' => true]], $this->call($food, 'delete', ['remove' => true], $this->id()));
         $this->assertSame([200, ['avoided_ingredient' => self::EGG]], $this->call($word, 'save', ['saveWords' => self::EGG], $this->words()));
         $this->assertSame([200, ['deleted' => true]], $this->call($word, 'delete', ['removeWord' => true], $this->id()));
+    }
+
+    public function test_F9_1_every_action_returns_401_without_login(): void
+    {
+        $calls = [
+            [AvoidedIngredientController::class, 'index', null],
+            [AvoidedIngredientController::class, 'create', $this->add()],
+            [AvoidedIngredientController::class, 'delete', $this->id()],
+            [AvoidedWordController::class, 'save', $this->words()],
+            [AvoidedWordController::class, 'delete', $this->id()],
+        ];
+
+        foreach ($calls as [$controller, $action, $request]) {
+            [$status, $body] = $this->call($controller, $action, [], $request, 'token', false);
+
+            $this->assertSame(401, $status);
+            $this->assertSame('LOGIN_REQUIRED', $body['error']['code']);
+        }
     }
 
     public function test_wrong_token_returns_403_and_changes_nothing(): void

@@ -26,7 +26,7 @@ class AvoidedWordController extends ApiController {
      * @return void
      */
     public function save(AvoidedWordRequest $request): void {
-        if (!$this->acceptsToken()) {
+        if (!$this->acceptsChange()) {
             return;
         }
 
@@ -44,7 +44,7 @@ class AvoidedWordController extends ApiController {
      * @return void
      */
     public function delete(IdRequest $request): void {
-        if (!$this->acceptsToken()) {
+        if (!$this->acceptsChange()) {
             return;
         }
 

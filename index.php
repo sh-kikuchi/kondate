@@ -4,6 +4,7 @@ require_once __DIR__ . '/vendor/autoload.php';
 require_once __DIR__ . '/bootstrap.php';
 
 use app\aura\App;
+use app\controllers\AuthController;
 use app\controllers\AvoidedIngredientController;
 use app\controllers\AvoidedWordController;
 use app\controllers\StatusController;
@@ -17,6 +18,8 @@ use app\controllers\StatusController;
 $app = new App();
 
 $app->router->get('api/status', [StatusController::class, 'show']);
+$app->router->post('api/login', [AuthController::class, 'login']);
+$app->router->post('api/logout', [AuthController::class, 'logout']);
 
 $app->router->get('api/avoided_ingredients', [AvoidedIngredientController::class, 'index']);
 $app->router->post('api/avoided_ingredients', [AvoidedIngredientController::class, 'create']);

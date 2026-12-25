@@ -35,6 +35,13 @@ $autoloader = new AutoloadManager();
 $dotenv = Dotenv\Dotenv::createImmutable(__DIR__);
 $dotenv->load();
 
+// セッションの設定。session_start() より前に決める
+ini_set('session.use_strict_mode', '1');     // 知らないセッションIDを受け付けない
+ini_set('session.cookie_httponly', '1');     // 画面のスクリプトからCookieを読ませない
+ini_set('session.cookie_samesite', 'Lax');   // ほかのサイトからの送信にCookieを付けない
+ini_set('session.cookie_secure', empty($_SERVER['HTTPS']) ? '0' : '1');
+ini_set('session.gc_maxlifetime', '3600');   // Session クラスの期限（1時間）に合わせる
+
 // Register directories for autoloading
 $autoloader->registerDir(__DIR__ . '/aura/utils/functions');
 $autoloader->registerDir(__DIR__ . '/config');

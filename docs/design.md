@@ -1,14 +1,15 @@
 # 料理AIエージェント 設計書
 
 - 版：1.0
-- 元にした文書：`requirements.md` 0.1版、`glossary.md` 0.1版
+- 元にした文書：`requirements.md` 0.2版、`glossary.md` 0.2版
 
 ## 1. 決めたこと
 
 | 項目 | 選んだ案 | 選ばなかった案と理由 |
 |---|---|---|
 | 画面 | Vue 3のSPA。GhostPHPはJSON APIだけを返す | PHPテンプレートにVueを埋め込む案。状態の受け渡しが増え、Revuekitzを活かしにくい |
-| 使う場所 | 自分のPCと、同じネットワークのスマホ。ログインなし | 公開する案。ログインと、AIの使いすぎ対策が必要になる。公開するなら先にログインを足す |
+| 使う場所 | 段階1は、自分のPCと同じネットワークのスマホ | 最初から公開する案。サーバーとHTTPSの準備が先に必要になる |
+| ログイン | 1人ずつログインし、データを完全に分ける。アカウントは管理する人が作る | 誰でも登録できる案。メールの確認や、いたずら対策が必要になる |
 | 週間メニューの作り方 | 1回目で7日分の料理名を決め、その後1日ずつ詳細を作る | 1回で全部作る案。待ち時間が長く、途中で失敗すると全部やり直しになる |
 | AIの切り替え | 「レシピを考える役」を差し替え可能にする | サービスの中でAIを直接呼ぶ案。AIなしの動作とテストが難しくなる |
 | 案の置き場所 | AIの案もDBに入れ、`is_saved=0` にする | 画面だけで持つ案。画面を閉じると消え、確認後の再判定もしにくい |
@@ -46,6 +47,7 @@ erDiagram
 
 | テーブル | 列 | 補足 |
 |---|---|---|
+| `users` | `login_name`（重複不可）、`display_name`、`password_hash`、`failed_count`、`locked_until` | パスワードは、元に戻せない形で保存する |
 | `ingredients` | `name`（重複不可）、`is_staple`、`reference_price` | 常備品と値段の一覧。すべての食材を登録する場所ではない |
 | `avoided_ingredients` | `name`（重複不可）、`kind`（`allergy`/`dislike`） | 同じ食材を両方の種類には登録できない |
 | `avoided_words` | `avoided_ingredient_id`、`word`、`verdict`（`ng`/`ok`） | 同じ避けたい食材の中で `word` は重複不可 |
@@ -116,7 +118,8 @@ GhostPHPのルーターは `/menus/3` のような可変のパスと、ハイフ
 
 | メソッドとパス | 内容 | 段階 |
 |---|---|---|
-| `GET api/status` | AIが使えるか、使えない理由、CSRFトークン | 1 |
+| `GET api/status` | AIが使えるか、使えない理由、ログイン中の人、CSRFトークン | 1 |
+| `POST api/login`、`POST api/logout` | ログイン、ログアウト | 1 |
 | `POST api/quick_dishes` | とっさの一品の案を作る | 1 |
 | `GET api/recipes`、`GET api/recipe?id=` | 一覧、1件 | 1 |
 | `POST api/recipes`、`PUT`、`DELETE` | リンクの登録、保存の切り替え、削除 | 2 |
@@ -129,6 +132,8 @@ GhostPHPのルーターは `/menus/3` のような可変のパスと、ハイフ
 | `POST api/menu_days/fill` | 1日分の詳細を作る。作り直しも同じ | 3 |
 | `GET api/menu?id=` | 献立、買い物リスト、合計 | 3 |
 
+`api/status` と `api/login` のほかは、ログインしていなければ401（`LOGIN_REQUIRED`）を返す。
+
 エラーの形をそろえる。ただし入力の検証エラーだけは、GhostPHPの標準の形（400と `errorMessages`）のまま使う。
 
 ```json
@@ -139,6 +144,7 @@ GhostPHPのルーターは `/menus/3` のような可変のパスと、ハイフ
 
 | 画面 | 主に使うRevuekitzの部品 | 段階 |
 |---|---|---|
+| ログイン | `TextField` | 1 |
 | とっさの一品 | `TextField`、`ChipText`、`RadioField`、`CardFlame`、`LoadingLoader` | 1 |
 | レシピ詳細 | `CardFlame`、`ModalDialog`。食材と手順は普通のリスト | 1 |
 | 設定（避けたい食材、常備品、値段） | `EditableTable`、`TabPanel` | 1、5 |

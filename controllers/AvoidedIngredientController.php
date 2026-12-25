@@ -25,6 +25,10 @@ class AvoidedIngredientController extends ApiController {
      * @return void
      */
     public function index(): void {
+        if (!$this->isLoggedIn()) {
+            return;
+        }
+
         $this->json(['avoided_ingredients' => $this->service->list()]);
     }
 
@@ -35,7 +39,7 @@ class AvoidedIngredientController extends ApiController {
      * @return void
      */
     public function create(AvoidedIngredientRequest $request): void {
-        if (!$this->acceptsToken()) {
+        if (!$this->acceptsChange()) {
             return;
         }
 
@@ -57,7 +61,7 @@ class AvoidedIngredientController extends ApiController {
      * @return void
      */
     public function delete(IdRequest $request): void {
-        if (!$this->acceptsToken()) {
+        if (!$this->acceptsChange()) {
             return;
         }
 
