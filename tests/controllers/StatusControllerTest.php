@@ -9,11 +9,16 @@ use app\services\StatusService;
 
 class StatusControllerTest extends TestCase
 {
+    /**
+     * api/status を呼び、返ってきた本文を返す。
+     *
+     * @return string 本文
+     */
     private function show(): string
     {
         $controller = new StatusController(new Session(), new StatusService());
 
-        // Response opens an output buffer in its constructor
+        // Response は、組み立てるときに出力のバッファを始める
         $controller->show();
         return ob_get_clean();
     }

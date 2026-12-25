@@ -1,11 +1,14 @@
 <?php
 
 /**
- * Class AvoidedWordsTable
- *
- * Words judged as "ng" or "ok" for one avoided ingredient.
+ * 避けたい食材ごとの、「使える」「避ける」の言葉（avoided_words）のテーブル。
  */
 class AvoidedWordsTable {
+    /**
+     * テーブルを作るSQLを返す。
+     *
+     * @return string CREATE TABLE文
+     */
     public function getSql(): string {
         return "CREATE TABLE IF NOT EXISTS avoided_words (
             id INT UNSIGNED NOT NULL AUTO_INCREMENT,

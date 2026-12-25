@@ -1,11 +1,16 @@
 <?php
 
 /**
- * Class RecipeIngredientsTable
+ * レシピの食材（recipe_ingredients）のテーブル。
  *
- * Matched with "ingredients" by name, so there is no foreign key to it.
+ * ingredients とは名前で照合するので、外部キーは張らない。
  */
 class RecipeIngredientsTable {
+    /**
+     * テーブルを作るSQLを返す。
+     *
+     * @return string CREATE TABLE文
+     */
     public function getSql(): string {
         return "CREATE TABLE IF NOT EXISTS recipe_ingredients (
             id INT UNSIGNED NOT NULL AUTO_INCREMENT,

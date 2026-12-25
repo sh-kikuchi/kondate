@@ -1,11 +1,14 @@
 <?php
 
 /**
- * Class LlmLogsTable
- *
- * AI calls. Also used to check the daily limit.
+ * AIを呼んだ記録（llm_logs）のテーブル。1日の上限の判定にも使う。
  */
 class LlmLogsTable {
+    /**
+     * テーブルを作るSQLを返す。
+     *
+     * @return string CREATE TABLE文
+     */
     public function getSql(): string {
         return "CREATE TABLE IF NOT EXISTS llm_logs (
             id INT UNSIGNED NOT NULL AUTO_INCREMENT,

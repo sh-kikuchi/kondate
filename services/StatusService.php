@@ -3,16 +3,16 @@
 namespace app\services;
 
 /**
- * Class StatusService
+ * AIが使えるかを調べる。
  *
- * Reports whether the AI can be used.
- *
- * Does not extend app\aura\Service, which connects to the database on
- * construction: the status must be available even when the database is down.
+ * app\aura\Service は継承しない。継承すると組み立てるときにDBへつなぎ、
+ * DBが止まっていると状態も返せなくなるため。
  */
 class StatusService {
     /**
-     * @return array{ai_available: bool, ai_unavailable_reason: ?string}
+     * AIが使えるかと、使えない理由を返す。
+     *
+     * @return array{ai_available: bool, ai_unavailable_reason: ?string} 使えるとき、理由はnull
      */
     public function aiStatus(): array {
         $available = trim($_ENV['AI_API_KEY'] ?? '') !== '';

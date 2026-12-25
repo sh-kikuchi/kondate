@@ -1,11 +1,14 @@
 <?php
 
 /**
- * Class AvoidedIngredientsTable
- *
- * Ingredients to avoid, by allergy or dislike.
+ * 避けたい食材（avoided_ingredients）のテーブル。
  */
 class AvoidedIngredientsTable {
+    /**
+     * テーブルを作るSQLを返す。
+     *
+     * @return string CREATE TABLE文
+     */
     public function getSql(): string {
         return "CREATE TABLE IF NOT EXISTS avoided_ingredients (
             id INT UNSIGNED NOT NULL AUTO_INCREMENT,

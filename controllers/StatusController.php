@@ -8,14 +8,12 @@ use app\aura\utils\Session;
 use app\services\StatusService;
 
 /**
- * Class StatusController
- *
- * Returns what the frontend needs before its first request.
+ * 画面が最初に必要とする情報を返す。
  */
 class StatusController extends Controller {
     /**
-     * @param Session $session Injected to start the session used by the CSRF token.
-     * @param StatusService $statusService
+     * @param Session $session 受け取ることでセッションが始まる（CSRFトークンに使う）
+     * @param StatusService $statusService AIが使えるかを調べる処理
      */
     public function __construct(
         Session $session,
@@ -25,7 +23,9 @@ class StatusController extends Controller {
     }
 
     /**
-     * GET api/status
+     * GET api/status：AIが使えるか、使えない理由、CSRFトークンを返す。
+     *
+     * @return void
      */
     public function show(): void {
         (new Response())->status(200, 'OK')->json([

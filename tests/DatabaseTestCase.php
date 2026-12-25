@@ -8,15 +8,20 @@ use RuntimeException;
 use app\aura\database\DataBaseConnect;
 
 /**
- * Base class for tests that use the database.
+ * DBを使うテストの共通部分。
  *
- * Recreates the tables once per class, and rolls back what each test wrote.
+ * クラスごとにテーブルを作り直し、各テストが書いた内容は取り消す。
  */
 abstract class DatabaseTestCase extends TestCase
 {
+    /**
+     * @var string テスト専用のDB名
+     */
     public const TEST_DATABASE = 'kondate_test';
 
-    /** Children first, so that foreign keys do not block the drop. */
+    /**
+     * @var string[] 作り直すテーブル。外部キーで止まらないよう、子を先に並べる
+     */
     protected const TABLES = [
         'llm_logs',
         'recipe_steps',
@@ -27,8 +32,16 @@ abstract class DatabaseTestCase extends TestCase
         'ingredients',
     ];
 
+    /**
+     * @var PDO テスト用DBへの接続
+     */
     protected static PDO $pdo;
 
+    /**
+     * テスト用DBにつながっていることを確かめ、テーブルを作り直す。
+     *
+     * @return void
+     */
     public static function setUpBeforeClass(): void
     {
         self::guardTestDatabase($_ENV['DB_NAME'] ?? '');
@@ -41,11 +54,21 @@ abstract class DatabaseTestCase extends TestCase
         self::migrate();
     }
 
+    /**
+     * トランザクションを始める。
+     *
+     * @return void
+     */
     protected function setUp(): void
     {
         self::$pdo->beginTransaction();
     }
 
+    /**
+     * テストが書いた内容を取り消す。
+     *
+     * @return void
+     */
     protected function tearDown(): void
     {
         if (self::$pdo->inTransaction()) {
@@ -53,6 +76,13 @@ abstract class DatabaseTestCase extends TestCase
         }
     }
 
+    /**
+     * テスト用のDBでなければ止める。普段使うDBのデータを消さないため。
+     *
+     * @param string $name DB名
+     * @return void
+     * @throws RuntimeException テスト用のDBでないとき
+     */
     public static function guardTestDatabase(string $name): void
     {
         if ($name !== self::TEST_DATABASE) {
@@ -60,23 +90,42 @@ abstract class DatabaseTestCase extends TestCase
         }
     }
 
+    /**
+     * 今つながっているDB名を返す。
+     *
+     * @return string DB名
+     */
     protected static function currentDatabase(): string
     {
         return (string)self::$pdo->query('SELECT DATABASE()')->fetchColumn();
     }
 
-    /** Runs the same code as "php ghost migrate". */
+    /**
+     * php ghost migrate と同じ処理を行う。
+     *
+     * @return void
+     */
     protected static function migrate(): void
     {
         self::runCommand('Migrate');
     }
 
-    /** Runs the same code as "php ghost seed". Returns its output, which holds any error. */
+    /**
+     * php ghost seed と同じ処理を行う。
+     *
+     * @return string 出力。エラーがあればここに入る
+     */
     protected static function seed(): string
     {
         return self::runCommand('Seed');
     }
 
+    /**
+     * GhostPHPのコマンドを実行する。
+     *
+     * @param string $class コマンドのクラス名
+     * @return string 出力
+     */
     private static function runCommand(string $class): string
     {
         require_once __DIR__ . "/../aura/utils/commands/{$class}.php";
@@ -93,7 +142,13 @@ abstract class DatabaseTestCase extends TestCase
         }
     }
 
-    /** Inserts a row and returns its id. */
+    /**
+     * 1行を登録する。
+     *
+     * @param string $table テーブル名
+     * @param array<string, mixed> $data 列名と値
+     * @return int 登録した行のID
+     */
     protected function insert(string $table, array $data): int
     {
         $columns = implode(', ', array_keys($data));
@@ -104,6 +159,12 @@ abstract class DatabaseTestCase extends TestCase
         return (int)self::$pdo->lastInsertId();
     }
 
+    /**
+     * テーブルの行数を返す。
+     *
+     * @param string $table テーブル名
+     * @return int 行数
+     */
     protected function countRows(string $table): int
     {
         return (int)self::$pdo->query("SELECT COUNT(*) FROM {$table}")->fetchColumn();

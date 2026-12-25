@@ -8,7 +8,7 @@ class SeedTest extends DatabaseTestCase
 
     public function test_seeding_twice_does_not_duplicate_staples(): void
     {
-        // Seed.php prints database errors instead of throwing them
+        // Seed.php は、DBのエラーを例外にせず出力する
         $this->assertSame('', self::seed());
         $this->assertSame('', self::seed());
 

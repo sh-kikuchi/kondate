@@ -1,11 +1,14 @@
 <?php
 
 /**
- * Class RecipesTable
- *
- * Recipes made by the AI, and links to recipe sites.
+ * レシピ（recipes）のテーブル。AIが作ったものと、お気に入りリンクを入れる。
  */
 class RecipesTable {
+    /**
+     * テーブルを作るSQLを返す。
+     *
+     * @return string CREATE TABLE文
+     */
     public function getSql(): string {
         return "CREATE TABLE IF NOT EXISTS recipes (
             id INT UNSIGNED NOT NULL AUTO_INCREMENT,
