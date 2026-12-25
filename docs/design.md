@@ -122,7 +122,8 @@ GhostPHPのルーターは `/menus/3` のような可変のパスと、ハイフ
 | `POST api/recipes`、`PUT`、`DELETE` | リンクの登録、保存の切り替え、削除 | 2 |
 | `GET`・`POST`・`DELETE api/avoided_ingredients` | 避けたい食材 | 1 |
 | `POST api/avoided_words/suggest` | 避ける言葉の案をAIに出させる | 1 |
-| `PUT api/avoided_words` | 「使える」「避ける」を保存する | 1 |
+| `PUT api/avoided_words` | 「使える」「避ける」を保存する。複数をまとめて送れる | 1 |
+| `DELETE api/avoided_words` | 言葉を1つ削除する | 1 |
 | `GET`・`PUT api/ingredients` | 常備品と値段 | 1、5 |
 | `POST api/menus` | 7日分の料理名を決める | 3 |
 | `POST api/menu_days/fill` | 1日分の詳細を作る。作り直しも同じ | 3 |

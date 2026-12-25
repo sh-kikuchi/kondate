@@ -4,16 +4,24 @@ require_once __DIR__ . '/vendor/autoload.php';
 require_once __DIR__ . '/bootstrap.php';
 
 use app\aura\App;
+use app\controllers\AvoidedIngredientController;
+use app\controllers\AvoidedWordController;
 use app\controllers\StatusController;
 
 /**
- * Application Entry Point
+ * アプリの入口。
  *
- * Loads the application, defines the JSON API routes,
- * and dispatches the request. Screens are served by frontend/ (Vue).
+ * アプリを読み込み、JSON APIのルートを決めて、リクエストを処理する。
+ * 画面は frontend/（Vue）が受け持つ。
  */
 $app = new App();
 
 $app->router->get('api/status', [StatusController::class, 'show']);
+
+$app->router->get('api/avoided_ingredients', [AvoidedIngredientController::class, 'index']);
+$app->router->post('api/avoided_ingredients', [AvoidedIngredientController::class, 'create']);
+$app->router->delete('api/avoided_ingredients', [AvoidedIngredientController::class, 'delete']);
+$app->router->put('api/avoided_words', [AvoidedWordController::class, 'save']);
+$app->router->delete('api/avoided_words', [AvoidedWordController::class, 'delete']);
 
 $app->run();
