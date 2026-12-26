@@ -126,7 +126,7 @@ abstract class ApiController extends Controller {
      * @param string $message 画面に出す文言
      * @return void
      */
-    private function error(int $status, string $text, string $code, string $message): void {
+    protected function error(int $status, string $text, string $code, string $message): void {
         $this->json(['error' => ['code' => $code, 'message' => $message]], $status, $text);
     }
 }

@@ -6,6 +6,7 @@ use PHPUnit\Framework\TestCase;
 use app\aura\utils\Session;
 use app\controllers\AuthController;
 use app\requests\LoginRequest;
+use app\requests\PasswordRequest;
 use app\services\AuthService;
 
 #[RunTestsInSeparateProcesses]
@@ -78,6 +79,77 @@ class AuthControllerTest extends TestCase
         $this->assertSame('LOGIN_FAILED', $body['error']['code']);
         $this->assertStringNotContainsString('my-secret-password', json_encode($body));
         $this->assertArrayNotHasKey('user', $_SESSION);
+    }
+
+    public function test_F9_4_failure_message_always_explains_the_limit(): void
+    {
+        $this->controller(null)->login($this->request());
+
+        $this->assertSame(
+            'ログイン名かパスワードが違います。5回続けて間違えると、15分ログインできません。',
+            $this->body()['error']['message']
+        );
+    }
+
+    /**
+     * PUT api/password を呼ぶ。
+     *
+     * @param bool|null $result Serviceの戻り値。nullなら、Serviceが呼ばれないことを確かめる
+     * @param string $token 送るCSRFトークン（正しい値は token）
+     * @param array|null $user ログイン中の人
+     * @return array{int, array} ステータスコードと本文
+     */
+    private function changePassword(?bool $result, string $token = 'token', ?array $user = self::USER): array
+    {
+        $service = $this->createMock(AuthService::class);
+        $result === null
+            ? $service->expects($this->never())->method('changePassword')
+            : $service->expects($this->once())->method('changePassword')
+                ->with(self::USER['id'], 'old-password', 'new-password')->willReturn($result);
+
+        $controller = new AuthController(new Session(), $service);
+        $_SESSION['csrf_token']['api'] = 'token';
+        $_SESSION['user'] = $user;
+        $_POST['csrf_token'] = $token;
+        $request = new PasswordRequest();
+        $request->fill(['current_password' => 'old-password', 'new_password' => 'new-password']);
+
+        $controller->password($request);
+        return [http_response_code(), $this->body()];
+    }
+
+    public function test_F9_6_password_changes_and_the_user_stays_logged_in(): void
+    {
+        [$status, $body] = $this->changePassword(true);
+
+        $this->assertSame(200, $status);
+        $this->assertSame(['changed' => true], $body);
+        $this->assertSame(self::USER, $_SESSION['user']);
+    }
+
+    public function test_F9_6_wrong_current_password_returns_403(): void
+    {
+        [$status, $body] = $this->changePassword(false);
+
+        $this->assertSame(403, $status);
+        $this->assertSame('WRONG_PASSWORD', $body['error']['code']);
+        $this->assertStringNotContainsString('old-password', json_encode($body));
+    }
+
+    public function test_F9_1_password_needs_login(): void
+    {
+        [$status, $body] = $this->changePassword(null, 'token', null);
+
+        $this->assertSame(401, $status);
+        $this->assertSame('LOGIN_REQUIRED', $body['error']['code']);
+    }
+
+    public function test_password_needs_the_token(): void
+    {
+        [$status, $body] = $this->changePassword(null, 'wrong');
+
+        $this->assertSame(403, $status);
+        $this->assertSame('INVALID_TOKEN', $body['error']['code']);
     }
 
     public function test_login_needs_the_token(): void

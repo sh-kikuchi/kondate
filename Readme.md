@@ -43,11 +43,17 @@ CREATE DATABASE IF NOT EXISTS kondate_test CHARACTER SET utf8mb4;
 
 `kondate_test` のテーブルは、テストのたびに消して作り直します。自分のデータは入れないでください。
 
-テーブルと、常備品の初期データを作ります。何度流しても重複しません。
+テーブルと、自分のアカウントを作ります。常備品も一緒に入ります。
 
 ```bash
 php ghost migrate
-php ghost seed
+php account create hanako はなこ   # ログイン名（英数字）と表示名
+```
+
+パスワードは自動で作られ、1回だけ表示されます。忘れたときや、続けて間違えて止まったときは、付け直します。
+
+```bash
+php account reset hanako
 ```
 
 ## 起動

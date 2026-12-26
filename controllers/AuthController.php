@@ -4,10 +4,11 @@ namespace app\controllers;
 
 use app\aura\utils\Session;
 use app\requests\LoginRequest;
+use app\requests\PasswordRequest;
 use app\services\AuthService;
 
 /**
- * ログインとログアウトを受け付ける。
+ * ログイン、ログアウト、パスワードの変更を受け付ける。
  */
 class AuthController extends ApiController {
     /**
@@ -21,6 +22,8 @@ class AuthController extends ApiController {
     /**
      * POST api/login：ログインする。間違っていれば401を返し、どちらが違うかは教えない。
      *
+     * 止まっているときも同じ文言にする。違う文言だと、そのログイン名があると分かるため。
+     *
      * @param LoginRequest $request 検証済みの入力
      * @return void
      */
@@ -32,7 +35,7 @@ class AuthController extends ApiController {
         $user = $this->service->authenticate($request->normalizedLoginName(), $request->password);
 
         if ($user === null) {
-            $this->unauthorized('LOGIN_FAILED', 'ログイン名かパスワードが違います。もう一度入力してください。');
+            $this->unauthorized('LOGIN_FAILED', 'ログイン名かパスワードが違います。5回続けて間違えると、15分ログインできません。');
             return;
         }
 
@@ -53,6 +56,22 @@ class AuthController extends ApiController {
 
         $this->restartSession();
         $this->sendUser();
+    }
+
+    /**
+     * PUT api/password：自分のパスワードを変える。今のパスワードが違えば403を返す。
+     *
+     * @param PasswordRequest $request 検証済みの入力
+     * @return void
+     */
+    public function password(PasswordRequest $request): void {
+        if (!$this->acceptsChange()) {
+            return;
+        }
+
+        $this->service->changePassword($this->userId(), $request->current_password, $request->new_password)
+            ? $this->json(['changed' => true])
+            : $this->error(403, 'Forbidden', 'WRONG_PASSWORD', '今のパスワードが違います。5回続けて間違えると、15分変更もログインもできません。');
     }
 
     /**

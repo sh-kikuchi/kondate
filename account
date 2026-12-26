@@ -1,0 +1,16 @@
+<?php
+
+/**
+ * アカウントを管理するコマンドの入口。使い方は php account で表示する。
+ */
+
+require_once __DIR__ . '/vendor/autoload.php';
+require_once __DIR__ . '/bootstrap.php';
+
+use app\commands\AccountCommand;
+use app\repositories\IngredientRepository;
+use app\repositories\UserRepository;
+use app\services\AccountService;
+
+$command = new AccountCommand(new AccountService(new UserRepository(), new IngredientRepository()));
+exit($command->run(array_slice($argv, 1)));

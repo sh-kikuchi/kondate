@@ -125,6 +125,7 @@ GhostPHPのルーターは `/menus/3` のような可変のパスと、ハイフ
 |---|---|---|
 | `GET api/status` | AIが使えるか、使えない理由、ログイン中の人、CSRFトークン | 1 |
 | `POST api/login`、`POST api/logout` | ログイン、ログアウト | 1 |
+| `PUT api/password` | 自分のパスワードを変える | 1 |
 | `POST api/quick_dishes` | とっさの一品の案を作る | 1 |
 | `GET api/recipes`、`GET api/recipe?id=` | 一覧、1件 | 1 |
 | `POST api/recipes`、`PUT`、`DELETE` | リンクの登録、保存の切り替え、削除 | 2 |
@@ -138,6 +139,9 @@ GhostPHPのルーターは `/menus/3` のような可変のパスと、ハイフ
 | `GET api/menu?id=` | 献立、買い物リスト、合計 | 3 |
 
 `api/status` と `api/login` のほかは、ログインしていなければ401（`LOGIN_REQUIRED`）を返す。
+
+アカウントは、APIではなく、リポジトリの直下の `php account` で作る（F9-5）。パスワードは自動で作り、1回だけ表示する。
+ログインが止まっているときも、間違えたときと同じ文言を返す。違う文言だと、そのログイン名があると分かるため（F9-4）。
 
 エラーの形をそろえる。ただし入力の検証エラーだけは、GhostPHPの標準の形（400と `errorMessages`）のまま使う。
 
