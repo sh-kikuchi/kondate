@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { LoadingLoader } from 'revuekitz'
 import { onMounted, ref } from 'vue'
+import BottomNav from './components/BottomNav.vue'
 import { loadSession, session } from './session'
 import LoginView from './views/LoginView.vue'
 
@@ -23,12 +24,20 @@ onMounted(async () => {
   <p v-if="error" class="error" role="alert">{{ error }}</p>
   <!-- URLは変えずに画面だけを替えるので、ログインすると、見ていた画面に戻れる -->
   <template v-else-if="session.status">
-    <RouterView v-if="session.status.user" />
+    <div v-if="session.status.user" class="page">
+      <RouterView />
+      <BottomNav />
+    </div>
     <LoginView v-else />
   </template>
 </template>
 
 <style scoped>
+/* 下の固定メニューに、最後の内容が隠れないようにする */
+.page {
+  padding-bottom: 72px;
+}
+
 .error {
   padding: 16px;
 }

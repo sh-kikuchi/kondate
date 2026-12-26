@@ -1,11 +1,13 @@
 <script setup lang="ts">
-import { CardFlame, ChipText, LoadingLoader, RadioField, TextField } from 'revuekitz'
+import { CardFlame, LoadingLoader, RadioField, TextField } from 'revuekitz'
 import { computed, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { ApiError } from '../api/client'
 import { DIFFICULTY_NAMES, fetchRecipe, suggestRecipes, type RecipeSummary } from '../api/recipes'
+import { splitNames } from '../names'
 import { quickDish } from '../quickDish'
 import AllergyNotice from './AllergyNotice.vue'
+import NameChips from './NameChips.vue'
 
 const MAX_NAMES = 20
 const difficulties = Object.entries(DIFFICULTY_NAMES).map(([value, text]) => ({ text, value }))
@@ -18,8 +20,7 @@ const canThink = computed(() => !thinking.value && (quickDish.names.length > 0 |
 
 /** 入力した文字を食材に足す。多すぎるときは、何も足さずに false を返す。 */
 function add(): boolean {
-  const entered = text.value.split(/[、,，]/).map((name) => name.trim())
-  const names = [...new Set([...quickDish.names, ...entered])].filter((name) => name !== '')
+  const names = [...new Set([...quickDish.names, ...splitNames(text.value)])]
   error.value = names.length > MAX_NAMES ? `食材は${MAX_NAMES}個までです。減らしてから足してください。` : ''
   reasons.value = []
   if (error.value) {
@@ -82,14 +83,7 @@ onMounted(async () => {
         <button type="submit">追加</button>
       </div>
     </form>
-    <ul v-if="quickDish.names.length" class="names">
-      <li v-for="name in quickDish.names" :key="name">
-        <ChipText class="chip">
-          {{ name }}
-          <button type="button" class="remove" :aria-label="`${name}を消す`" @click="remove(name)">×</button>
-        </ChipText>
-      </li>
-    </ul>
+    <NameChips v-if="quickDish.names.length" :names="quickDish.names" @remove="remove" />
 
     <fieldset>
       <legend>難易度</legend>
@@ -137,28 +131,6 @@ button {
 
 .entry button {
   flex-shrink: 0;
-}
-
-.names {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 8px 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-/* 食材名は100文字まであるので、長いときは折り返す */
-.names .chip {
-  cursor: default;
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-
-.remove {
-  min-width: 44px;
-  border: 0;
-  background: none;
 }
 
 fieldset {

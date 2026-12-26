@@ -17,7 +17,10 @@ async function open(...responses: Response[]) {
   const mock = vi.fn()
   responses.forEach((response) => mock.mockResolvedValueOnce(response))
   vi.stubGlobal('fetch', mock)
-  const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/', component: HomeView }] })
+  const router = createRouter({ history: createMemoryHistory(), routes: [
+    { path: '/', component: HomeView },
+    { path: '/settings', component: { template: '<p>設定の画面</p>' } },
+  ] })
   await router.push('/')
   const wrapper = mount(App, { global: { plugins: [router] } })
   return { wrapper, mock }
@@ -132,6 +135,22 @@ describe('App', () => {
     await flushPromises()
 
     expect(quickDish).toEqual({ names: [], difficulty: 'simple', recipes: [] })
+  })
+
+  it('ログインしているときだけ、下のメニューで画面を切り替えられる', async () => {
+    const { wrapper } = await open(status(null), Response.json({ user: hanako, csrf_token: 'new' }))
+    await flushPromises()
+    expect(wrapper.find('nav').exists()).toBe(false)
+
+    await login(wrapper)
+    await flushPromises()
+    expect(wrapper.findAll('nav a').map((link) => link.text())).toEqual(['とっさの一品', '設定'])
+    expect(wrapper.get('nav [aria-current="page"]').text()).toBe('とっさの一品')
+
+    await wrapper.findAll('nav a')[1]!.trigger('click')
+    await flushPromises()
+    expect(wrapper.text()).toContain('設定の画面')
+    expect(wrapper.get('nav [aria-current="page"]').text()).toBe('設定')
   })
 
   it('ログアウトに失敗したら、理由を出してホームに残る', async () => {
