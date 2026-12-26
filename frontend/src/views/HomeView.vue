@@ -26,7 +26,8 @@ async function submitLogout() {
       <button type="button" :disabled="sending" @click="submitLogout">ログアウト</button>
     </div>
     <p v-if="error" class="error" role="alert">{{ error }}</p>
-    <p>{{ session.status.ai_available ? 'AIを使えます' : session.status.ai_unavailable_reason }}</p>
+    <p v-if="session.status.ai_is_fake">開発用の偽物のAIを使っています</p>
+    <p v-else>{{ session.status.ai_available ? 'AIを使えます' : session.status.ai_unavailable_reason }}</p>
   </main>
 </template>
 

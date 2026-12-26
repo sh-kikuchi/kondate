@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { fetchStatus } from './status'
 
-const body = { ai_available: false, ai_unavailable_reason: 'AIは未設定です', user: null, csrf_token: 'token' }
+const body = { ai_available: false, ai_unavailable_reason: 'AIは未設定です', ai_is_fake: false, user: null, csrf_token: 'token' }
 
 describe('fetchStatus', () => {
   it('api/status を呼び、結果を返す', async () => {

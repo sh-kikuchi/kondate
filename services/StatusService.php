@@ -2,6 +2,8 @@
 
 namespace app\services;
 
+use app\generators\RecipeGeneratorFactory;
+
 /**
  * AIが使えるかを調べる。
  *
@@ -10,16 +12,18 @@ namespace app\services;
  */
 class StatusService {
     /**
-     * AIが使えるかと、使えない理由を返す。
+     * AIが使えるかと、使えない理由、偽物のAIかを返す。
      *
-     * @return array{ai_available: bool, ai_unavailable_reason: ?string} 使えるとき、理由はnull
+     * @return array{ai_available: bool, ai_unavailable_reason: ?string, ai_is_fake: bool} 使えるとき、理由はnull
      */
     public function aiStatus(): array {
-        $available = trim($_ENV['AI_API_KEY'] ?? '') !== '';
+        $isFake = RecipeGeneratorFactory::usesFake();
+        $available = $isFake || trim($_ENV['AI_API_KEY'] ?? '') !== '';
 
         return [
             'ai_available' => $available,
             'ai_unavailable_reason' => $available ? null : 'AIは未設定です',
+            'ai_is_fake' => $isFake,
         ];
     }
 }

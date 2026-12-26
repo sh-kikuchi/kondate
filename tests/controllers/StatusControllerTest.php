@@ -33,7 +33,7 @@ class StatusControllerTest extends TestCase
 
         $this->assertSame(200, http_response_code());
         $this->assertSame(
-            ['ai_available', 'ai_unavailable_reason', 'user', 'csrf_token'],
+            ['ai_available', 'ai_unavailable_reason', 'ai_is_fake', 'user', 'csrf_token'],
             array_keys($body)
         );
         $this->assertFalse($body['ai_available']);

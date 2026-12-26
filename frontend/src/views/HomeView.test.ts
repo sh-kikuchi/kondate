@@ -3,7 +3,12 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { session } from '../session'
 import HomeView from './HomeView.vue'
 
-const status = { ai_available: false, ai_unavailable_reason: 'AIは未設定です', user: { display_name: 'はなこ' } }
+const status = {
+  ai_available: false,
+  ai_unavailable_reason: 'AIは未設定です',
+  ai_is_fake: false,
+  user: { display_name: 'はなこ' },
+}
 
 describe('HomeView', () => {
   beforeEach(() => {
@@ -18,5 +23,13 @@ describe('HomeView', () => {
     session.status = { ...status, ai_available: true, ai_unavailable_reason: null }
 
     expect(mount(HomeView).text()).toContain('AIを使えます')
+  })
+
+  it('偽物のAIなら、本物と間違えないように知らせる', () => {
+    session.status = { ...status, ai_available: true, ai_unavailable_reason: null, ai_is_fake: true }
+
+    const text = mount(HomeView).text()
+    expect(text).toContain('開発用の偽物のAIを使っています')
+    expect(text).not.toContain('AIを使えます')
   })
 })

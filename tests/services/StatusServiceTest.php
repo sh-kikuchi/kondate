@@ -6,20 +6,17 @@ use app\services\StatusService;
 
 class StatusServiceTest extends TestCase
 {
-    private ?string $previousKey;
+    /** @var array 元の設定 */
+    private array $env;
 
     protected function setUp(): void
     {
-        $this->previousKey = $_ENV['AI_API_KEY'] ?? null;
+        $this->env = $_ENV;
     }
 
     protected function tearDown(): void
     {
-        if ($this->previousKey === null) {
-            unset($_ENV['AI_API_KEY']);
-        } else {
-            $_ENV['AI_API_KEY'] = $this->previousKey;
-        }
+        $_ENV = $this->env;
     }
 
     public static function missingKeys(): array
@@ -40,7 +37,18 @@ class StatusServiceTest extends TestCase
         }
 
         $this->assertSame(
-            ['ai_available' => false, 'ai_unavailable_reason' => 'AIは未設定です'],
+            ['ai_available' => false, 'ai_unavailable_reason' => 'AIは未設定です', 'ai_is_fake' => false],
+            (new StatusService())->aiStatus()
+        );
+    }
+
+    public function test_fake_ai_is_available_and_says_it_is_fake(): void
+    {
+        $_ENV['AI_API_KEY'] = '';
+        $_ENV['AI_PROVIDER'] = 'fake';
+
+        $this->assertSame(
+            ['ai_available' => true, 'ai_unavailable_reason' => null, 'ai_is_fake' => true],
             (new StatusService())->aiStatus()
         );
     }
@@ -50,7 +58,7 @@ class StatusServiceTest extends TestCase
         $_ENV['AI_API_KEY'] = 'dummy-key';
 
         $this->assertSame(
-            ['ai_available' => true, 'ai_unavailable_reason' => null],
+            ['ai_available' => true, 'ai_unavailable_reason' => null, 'ai_is_fake' => false],
             (new StatusService())->aiStatus()
         );
     }

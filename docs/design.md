@@ -79,6 +79,9 @@ erDiagram
 | `FakeRecipeGenerator` | 開発と自動テスト。決まった答えを返す |
 
 - `RecipeGeneratorFactory` が、設定と1日の上限を見て選ぶ
+- `FakeRecipeGenerator` は、`.env` に `AI_PROVIDER=fake` と書いたときだけ使う。返す答えは `AI_FAKE_ANSWERS` で選ぶ
+- 考える役の答えは、必ず `RecipeSuggestionService` で検査に通す。1件も残らなければ、理由を添えて2回まで作り直す
+- 時間超過と通信エラーでは作り直さず、すぐに理由を出す。何倍も待たせないため
 - API呼び出し中のエラーは `SavedRecipeGenerator` に切り替え、画面に理由を出す
 - どのAIのAPIを使うかは、契約するときに決める。違いは `ApiRecipeGenerator` の中に閉じ込める
 - 手貼り版（指示文を自分でチャットに貼る方式）は作らない。必要になったら実装を1つ足す
@@ -123,7 +126,7 @@ GhostPHPのルーターは `/menus/3` のような可変のパスと、ハイフ
 
 | メソッドとパス | 内容 | 段階 |
 |---|---|---|
-| `GET api/status` | AIが使えるか、使えない理由、ログイン中の人、CSRFトークン | 1 |
+| `GET api/status` | AIが使えるか、使えない理由、偽物のAIか、ログイン中の人、CSRFトークン | 1 |
 | `POST api/login`、`POST api/logout` | ログイン、ログアウト | 1 |
 | `PUT api/password` | 自分のパスワードを変える | 1 |
 | `POST api/quick_dishes` | とっさの一品の案を作る | 1 |

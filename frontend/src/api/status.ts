@@ -7,6 +7,7 @@ export interface User {
 export interface ApiStatus {
   ai_available: boolean
   ai_unavailable_reason: string | null
+  ai_is_fake: boolean
   user: User | null
 }
 
