@@ -34,6 +34,26 @@ class IngredientRepository extends Repository {
     }
 
     /**
+     * 常備品に足すか、常備品から外す。
+     *
+     * 外すときは行を消さない。値段を残し、初期データが入り直すのも防ぐため。
+     *
+     * @param int $userId 使う人のID
+     * @param string $name 食材名
+     * @param bool $isStaple 足すならtrue、外すならfalse
+     * @return bool 変えたらtrue。外す食材が見つからなければfalse
+     */
+    public function saveStaple(int $userId, string $name, bool $isStaple): bool {
+        $existing = $this->builder()->where('user_id', $userId)->where('name', $name)->first();
+
+        if ($existing !== null) {
+            return $this->update($existing['id'], ['is_staple' => (int)$isStaple]);
+        }
+
+        return $isStaple && $this->create(['user_id' => $userId, 'name' => $name, 'is_staple' => 1]);
+    }
+
+    /**
      * 常備品を、1人分まとめて登録する。1つのSQLで入れるので、一部だけ残ることはない。
      *
      * @param int $userId 使う人のID

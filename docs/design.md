@@ -136,7 +136,8 @@ GhostPHPのルーターは `/menus/3` のような可変のパスと、ハイフ
 | `POST api/avoided_words/suggest` | 避ける言葉の案をAIに出させる | 1 |
 | `PUT api/avoided_words` | 「使える」「避ける」を保存する。複数をまとめて送れる | 1 |
 | `DELETE api/avoided_words` | 言葉を1つ削除する | 1 |
-| `GET`・`PUT api/ingredients` | 常備品と値段 | 1、5 |
+| `GET`・`PUT api/ingredients` | 常備品と値段。外すときは、行を消さずに `is_staple` を0にする | 1、5 |
+| `GET api/staple_questions` | アレルギーがあっても使えるか、まだ答えていない常備品の質問 | 1 |
 | `POST api/menus` | 7日分の料理名を決める | 3 |
 | `POST api/menu_days/fill` | 1日分の詳細を作る。作り直しも同じ | 3 |
 | `GET api/menu?id=` | 献立、買い物リスト、合計 | 3 |
@@ -175,11 +176,12 @@ GhostPHPのルーターは `/menus/3` のような可変のパスと、ハイフ
 | ログイン | `TextField` | 1 |
 | とっさの一品 | `TextField`、`ChipText`、`RadioField`、`CardFlame`、`LoadingLoader` | 1 |
 | レシピ詳細 | `CardFlame`、`ModalDialog`。食材と手順は普通のリスト | 1 |
-| 設定（避けたい食材、常備品、値段） | `EditableTable`、`TabPanel` | 1、5 |
+| 設定（避けたい食材、常備品、パスワード、値段） | `TabPanel`、`TextField`、`RadioField`、`ChipText`、`ModalDialog` | 1、5 |
 | レシピ一覧 | `DataTable`、`ChipText` | 2 |
 | 献立と買い物リスト | `CardFlame`、`CheckBoxField` | 3 |
 
 - 下部の固定メニューで切り替える。`NavBar` は横から出るメニュー用なので、自作する。スマホの幅を基準に作る
+- 設定に `EditableTable` は使わない。選択肢の列を作れず、スマホの幅では狭いため
 - `BasicList` と `ToDoList` は使わない。あとから変わったデータに表示が追いつかない作りのため（v1.5.1で確認）
 
 ## 8. GhostPHPで先に対応すること

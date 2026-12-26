@@ -9,6 +9,7 @@ use app\controllers\AvoidedIngredientController;
 use app\controllers\AvoidedWordController;
 use app\controllers\QuickDishController;
 use app\controllers\RecipeController;
+use app\controllers\StapleController;
 use app\controllers\StatusController;
 
 /**
@@ -31,5 +32,8 @@ $app->router->put('api/avoided_words', [AvoidedWordController::class, 'save']);
 $app->router->delete('api/avoided_words', [AvoidedWordController::class, 'delete']);
 $app->router->post('api/quick_dishes', [QuickDishController::class, 'create']);
 $app->router->get('api/recipe', [RecipeController::class, 'show']);
+$app->router->get('api/ingredients', [StapleController::class, 'index']);
+$app->router->put('api/ingredients', [StapleController::class, 'save']);
+$app->router->get('api/staple_questions', [StapleController::class, 'questions']);
 
 $app->run();

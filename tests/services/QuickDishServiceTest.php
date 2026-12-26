@@ -1,6 +1,7 @@
 <?php
 
 use app\checks\CheckResult;
+use app\generators\RecipeGenerator;
 use app\generators\RecipeGeneratorFactory;
 use app\repositories\AvoidedIngredientRepository;
 use app\repositories\AvoidedWordRepository;
@@ -10,6 +11,7 @@ use app\repositories\RecipeRepository;
 use app\services\AvoidedIngredientService;
 use app\services\QuickDishService;
 use app\services\RecipeSuggestionService;
+use app\services\StapleService;
 use app\tests\DatabaseTestCase;
 
 class QuickDishServiceTest extends DatabaseTestCase
@@ -38,12 +40,13 @@ class QuickDishServiceTest extends DatabaseTestCase
      *
      * @param string[] $onHand 手元の食材
      * @param RecipeSuggestionService|null $suggestions 案を作る処理。省くと本物
+     * @param RecipeGeneratorFactory|null $generators 考える役を選ぶ役。省くと本物
      * @return array 結果
      */
-    private function suggest(array $onHand = ['豚こま', '玉ねぎ'], ?RecipeSuggestionService $suggestions = null): array
+    private function suggest(array $onHand = ['豚こま', '玉ねぎ'], ?RecipeSuggestionService $suggestions = null, ?RecipeGeneratorFactory $generators = null): array
     {
         return (new QuickDishService(
-            new RecipeGeneratorFactory(),
+            $generators ?? new RecipeGeneratorFactory(),
             $suggestions ?? new RecipeSuggestionService(),
             $this->avoided,
             new IngredientRepository(),
@@ -114,6 +117,25 @@ class QuickDishServiceTest extends DatabaseTestCase
         $this->suggest(['豚こま'], $suggestions);
 
         $this->assertSame(['醤油'], $seen);
+    }
+
+    public function test_a_removed_staple_can_no_longer_be_used(): void
+    {
+        $generator = $this->createStub(RecipeGenerator::class);
+        $generator->method('generate')->willReturn(json_encode(['recipes' => [[
+            'title' => '味噌炒め', 'minutes' => 5, 'ingredients' => [['name' => '豚こま'], ['name' => '味噌']], 'steps' => ['炒める'],
+        ]]]));
+        $generators = $this->createStub(RecipeGeneratorFactory::class);
+        $generators->method('create')->willReturn($generator);
+        $staples = new StapleService(new IngredientRepository(), $this->avoided);
+
+        $staples->save($this->userId, '味噌', true);
+        $this->assertCount(1, $this->suggest(['豚こま'], null, $generators)['recipes']);
+
+        $staples->save($this->userId, '味噌', false);
+        $result = $this->suggest(['豚こま'], null, $generators);
+        $this->assertSame('NO_RECIPE', $result['failure']);
+        $this->assertStringContainsString('味噌', $result['reasons'][0]);
     }
 
     public function test_every_call_is_logged(): void
