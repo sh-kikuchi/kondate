@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import AppTitle from '../components/AppTitle.vue'
 import QuickDish from '../components/QuickDish.vue'
 import { logout, session } from '../session'
 
@@ -21,7 +22,7 @@ async function submitLogout() {
 
 <template>
   <main v-if="session.status">
-    <h1>kondate</h1>
+    <AppTitle />
     <div class="user">
       <span class="name">{{ session.status.user?.display_name }}さん</span>
       <button type="button" :disabled="sending" @click="submitLogout">ログアウト</button>

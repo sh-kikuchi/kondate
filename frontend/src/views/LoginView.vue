@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { TextField } from 'revuekitz'
 import { ref } from 'vue'
+import AppTitle from '../components/AppTitle.vue'
 import { login, session } from '../session'
 
 const loginName = ref('')
@@ -27,7 +28,7 @@ async function submit() {
 
 <template>
   <main>
-    <h1>kondate</h1>
+    <AppTitle />
     <p v-if="error" class="error" role="alert">{{ error }}</p>
     <p v-else-if="session.notice" role="status">{{ session.notice }}</p>
     <form @submit.prevent="submit">
