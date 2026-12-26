@@ -9,6 +9,13 @@ namespace app\generators;
  */
 interface RecipeGenerator {
     /**
+     * どのAIかを返す。AIを呼んだ記録に使う。
+     *
+     * @return string 名前（fakeなど）
+     */
+    public function provider(): string;
+
+    /**
      * 案を考える。
      *
      * @param RecipeConditions $conditions 条件

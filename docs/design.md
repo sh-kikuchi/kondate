@@ -152,6 +152,14 @@ GhostPHPのルーターは `/menus/3` のような可変のパスと、ハイフ
 { "error": { "code": "AI_UNAVAILABLE", "message": "AIが未設定のため、保存したレシピから探しました" } }
 ```
 
+`POST api/quick_dishes` で案が1件もないときは、`reasons` に理由の一覧も付ける。
+
+| 種類 | ステータス |
+|---|---|
+| `NO_RECIPE`（作り直しても検査を通らない） | 422 |
+| `NETWORK`、`TIMEOUT` | 502、504 |
+| `AI_UNAVAILABLE` | 503 |
+
 ## 7. 画面
 
 | 画面 | 主に使うRevuekitzの部品 | 段階 |

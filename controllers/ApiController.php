@@ -124,9 +124,10 @@ abstract class ApiController extends Controller {
      * @param string $text ステータスの文言
      * @param string $code エラーの種類（NOT_FOUNDなど）
      * @param string $message 画面に出す文言
+     * @param array<string, mixed> $details ほかに伝えること（理由の一覧など）
      * @return void
      */
-    protected function error(int $status, string $text, string $code, string $message): void {
-        $this->json(['error' => ['code' => $code, 'message' => $message]], $status, $text);
+    protected function error(int $status, string $text, string $code, string $message, array $details = []): void {
+        $this->json(['error' => ['code' => $code, 'message' => $message, ...$details]], $status, $text);
     }
 }

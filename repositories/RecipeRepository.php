@@ -1,0 +1,49 @@
+<?php
+
+namespace app\repositories;
+
+use app\aura\Repository;
+use app\aura\database\QueryBuilder;
+
+/**
+ * レシピ（recipes）を、食材と手順も一緒に読み書きする。
+ */
+class RecipeRepository extends Repository {
+    /**
+     * 使うテーブルを決める。
+     */
+    public function __construct() {
+        parent::__construct('recipes');
+    }
+
+    /**
+     * AIの案を保存する。3つのテーブルに書くので、トランザクションの中で呼ぶ。
+     *
+     * @param int $userId 使う人のID
+     * @param string $difficulty 難易度（simple：シンプル、normal：ふつう）
+     * @param array $recipe 検査を通った案
+     * @return int レシピのID
+     */
+    public function createDraft(int $userId, string $difficulty, array $recipe): int {
+        $this->create([
+            'user_id' => $userId,
+            'type' => 'ai',
+            'title' => $recipe['title'],
+            'difficulty' => $difficulty,
+            'minutes' => $recipe['minutes'],
+        ]);
+        $id = (int)$this->pdo->lastInsertId();
+
+        (new QueryBuilder($this->pdo, 'recipe_ingredients'))->insertMany(array_map(
+            fn (array $item) => ['recipe_id' => $id, ...$item],
+            $recipe['ingredients']
+        ));
+        (new QueryBuilder($this->pdo, 'recipe_steps'))->insertMany(array_map(
+            fn (int $index, ?string $body) => ['recipe_id' => $id, 'step_no' => $index + 1, 'body' => $body],
+            array_keys($recipe['steps']),
+            $recipe['steps']
+        ));
+
+        return $id;
+    }
+}

@@ -32,28 +32,31 @@ class RecipeSuggestionService {
      *
      * @param RecipeGenerator $generator 考える役
      * @param RecipeConditions $conditions 条件
-     * @return array{suggestions: array<int, array{recipe: array, check: CheckResult}>, failure: ?string, reasons: string[], attempts: int}
-     *     検査を通った案、案がないときの種類（NO_RECIPE、TIMEOUT、NETWORK）と理由、考える役を呼んだ回数
+     * @return array{suggestions: array<int, array{recipe: array, check: CheckResult}>, failure: ?string, reasons: string[], calls: string[]}
+     *     検査を通った案、案がないときの種類（NO_RECIPE、TIMEOUT、NETWORK）と理由、
+     *     考える役を呼んだ1回ごとの結果（ok、rejected：検査で全部落ちた、unreadable：読めない、timeout、network）
      */
     public function suggest(RecipeGenerator $generator, RecipeConditions $conditions): array {
         $runner = $this->runner($conditions);
         $rejections = [];
         $reasons = [];
+        $calls = [];
 
         for ($attempt = 1; $attempt <= self::MAX_ATTEMPTS; $attempt++) {
             try {
                 $recipes = $this->parse($generator->generate($conditions, $rejections));
             } catch (GeneratorException $e) {
-                return $this->result([], $e->failure, [$e->getMessage()], $attempt);
+                return $this->result([], $e->failure, [$e->getMessage()], [...$calls, strtolower($e->failure)]);
             }
 
             [$suggestions, $rejections, $reasons] = $this->check($runner, $recipes);
             if ($suggestions !== []) {
-                return $this->result(array_slice($suggestions, 0, self::MAX_SUGGESTIONS), null, [], $attempt);
+                return $this->result(array_slice($suggestions, 0, self::MAX_SUGGESTIONS), null, [], [...$calls, 'ok']);
             }
+            $calls[] = $recipes === [] ? 'unreadable' : 'rejected';
         }
 
-        return $this->result([], 'NO_RECIPE', $reasons, self::MAX_ATTEMPTS);
+        return $this->result([], 'NO_RECIPE', $reasons, $calls);
     }
 
     /**
@@ -144,10 +147,10 @@ class RecipeSuggestionService {
      * @param array $suggestions 残った案
      * @param string|null $failure 案がないときの種類
      * @param string[] $reasons 画面に出す理由
-     * @param int $attempts 考える役を呼んだ回数
+     * @param string[] $calls 考える役を呼んだ1回ごとの結果
      * @return array 結果
      */
-    private function result(array $suggestions, ?string $failure, array $reasons, int $attempts): array {
-        return ['suggestions' => $suggestions, 'failure' => $failure, 'reasons' => $reasons, 'attempts' => $attempts];
+    private function result(array $suggestions, ?string $failure, array $reasons, array $calls): array {
+        return ['suggestions' => $suggestions, 'failure' => $failure, 'reasons' => $reasons, 'calls' => $calls];
     }
 }

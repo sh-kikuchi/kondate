@@ -24,6 +24,15 @@ class FakeRecipeGenerator implements RecipeGenerator {
     }
 
     /**
+     * 偽物のAIであることを返す。
+     *
+     * @return string 名前
+     */
+    public function provider(): string {
+        return 'fake';
+    }
+
+    /**
      * 決まった答えを返す。
      *
      * @param RecipeConditions $conditions 条件

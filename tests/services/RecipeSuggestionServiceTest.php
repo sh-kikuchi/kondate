@@ -87,7 +87,7 @@ class RecipeSuggestionServiceTest extends TestCase
         $this->assertSame(['豚こまの炒め物', 'B', 'C'], $this->titles($result));
         $this->assertNull($result['failure']);
         $this->assertSame([[]], $this->rejections);
-        $this->assertSame(1, $result['attempts']);
+        $this->assertCount(1, $result['calls']);
     }
 
     public function test_F1_1_more_than_three_are_cut(): void
@@ -102,7 +102,7 @@ class RecipeSuggestionServiceTest extends TestCase
         $result = $this->suggest([self::answer(['title' => 'A', 'minutes' => 16], ['title' => 'B'], ['steps' => ['あえる']])]);
 
         $this->assertSame(['B'], $this->titles($result));
-        $this->assertSame(1, $result['attempts']);
+        $this->assertCount(1, $result['calls']);
     }
 
     public function test_question_counts_as_remaining(): void
@@ -110,7 +110,7 @@ class RecipeSuggestionServiceTest extends TestCase
         $result = $this->suggest([self::answer([])], $this->wheat());
 
         $this->assertSame('needs_check', $result['suggestions'][0]['check']->status);
-        $this->assertSame(1, $result['attempts']);
+        $this->assertCount(1, $result['calls']);
     }
 
     public function test_retry_tells_the_ai_why_it_failed(): void
@@ -118,7 +118,7 @@ class RecipeSuggestionServiceTest extends TestCase
         $result = $this->suggest([self::answer(['title' => '長い料理', 'minutes' => 16]), self::answer([])]);
 
         $this->assertCount(1, $result['suggestions']);
-        $this->assertSame(2, $result['attempts']);
+        $this->assertCount(2, $result['calls']);
         $this->assertCount(1, $this->rejections[1]);
         $this->assertStringContainsString('長い料理', $this->rejections[1][0]);
         $this->assertStringContainsString('15分以内', $this->rejections[1][0]);
@@ -147,7 +147,7 @@ class RecipeSuggestionServiceTest extends TestCase
         $result = $this->suggest([$answer, self::answer([])]);
 
         $this->assertCount(1, $result['suggestions']);
-        $this->assertSame(2, $result['attempts']);
+        $this->assertCount(2, $result['calls']);
         $this->assertNotSame([], $this->rejections[1]);
     }
 
@@ -159,7 +159,7 @@ class RecipeSuggestionServiceTest extends TestCase
 
         $this->assertSame([], $result['suggestions']);
         $this->assertSame('NO_RECIPE', $result['failure']);
-        $this->assertSame(3, $result['attempts']);
+        $this->assertCount(3, $result['calls']);
         $this->assertSame(['18分かかります。15分以内にしてください。'], $result['reasons']);
         $this->assertStringNotContainsString('落ちた料理', json_encode($result, JSON_UNESCAPED_UNICODE));
     }
@@ -188,7 +188,7 @@ class RecipeSuggestionServiceTest extends TestCase
 
             $this->assertSame([], $result['suggestions']);
             $this->assertSame($failure, $result['failure']);
-            $this->assertSame(1, $result['attempts']);
+            $this->assertCount(1, $result['calls']);
             $this->assertNotSame([], $result['reasons']);
         }
     }
@@ -199,7 +199,15 @@ class RecipeSuggestionServiceTest extends TestCase
             ->suggest(new FakeRecipeGenerator(['broken_json', 'network']), $this->conditions());
 
         $this->assertSame('NETWORK', $result['failure']);
-        $this->assertSame(2, $result['attempts']);
+        $this->assertCount(2, $result['calls']);
+    }
+
+    public function test_each_call_is_reported_with_its_result(): void
+    {
+        $result = (new RecipeSuggestionService())
+            ->suggest(new FakeRecipeGenerator(['broken_json', 'avoided', 'correct']), $this->conditions());
+
+        $this->assertSame(['unreadable', 'rejected', 'ok'], $result['calls']);
     }
 
     public function test_avoided_ingredient_never_comes_out(): void

@@ -60,6 +60,10 @@ class AvoidedIngredientCheck implements RecipeCheck {
         if (array_any($this->words($avoided, 'ng'), fn (string $word) => str_contains($name, $word))) {
             return CheckResult::NG;
         }
+        // 水とお湯は、アレルギーの登録のたびに聞いても意味がないので聞かない
+        if (in_array($name, OnHandCheck::ALWAYS, true)) {
+            return CheckResult::OK;
+        }
 
         return $avoided['kind'] === 'dislike' ? CheckResult::OK : CheckResult::NEEDS_CHECK;
     }

@@ -7,6 +7,7 @@ use app\aura\App;
 use app\controllers\AuthController;
 use app\controllers\AvoidedIngredientController;
 use app\controllers\AvoidedWordController;
+use app\controllers\QuickDishController;
 use app\controllers\StatusController;
 
 /**
@@ -27,5 +28,6 @@ $app->router->post('api/avoided_ingredients', [AvoidedIngredientController::clas
 $app->router->delete('api/avoided_ingredients', [AvoidedIngredientController::class, 'delete']);
 $app->router->put('api/avoided_words', [AvoidedWordController::class, 'save']);
 $app->router->delete('api/avoided_words', [AvoidedWordController::class, 'delete']);
+$app->router->post('api/quick_dishes', [QuickDishController::class, 'create']);
 
 $app->run();
