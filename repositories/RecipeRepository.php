@@ -46,4 +46,33 @@ class RecipeRepository extends Repository {
 
         return $id;
     }
+
+    /**
+     * 使う人のレシピを、食材と手順も一緒に1件探す。
+     *
+     * @param int $userId 使う人のID
+     * @param int $id レシピのID
+     * @return array|null 見つからないか、他の人のものならnull
+     */
+    public function findWithDetails(int $userId, int $id): ?array {
+        $recipe = $this->builder()->where('user_id', $userId)->where('id', $id)->first();
+        if ($recipe === null) {
+            return null;
+        }
+
+        $ingredients = (new QueryBuilder($this->pdo, 'recipe_ingredients'))
+            ->select('name', 'quantity', 'unit')->where('recipe_id', $id)->orderBy('id')->get();
+        $steps = (new QueryBuilder($this->pdo, 'recipe_steps'))
+            ->select('body')->where('recipe_id', $id)->orderBy('step_no')->get();
+
+        return [
+            ...$recipe,
+            // DECIMALは "200.00" のような文字で届くので、数字に戻す
+            'ingredients' => array_map(fn (array $item) => [
+                ...$item,
+                'quantity' => $item['quantity'] === null ? null : (float)$item['quantity'],
+            ], $ingredients),
+            'steps' => array_column($steps, 'body'),
+        ];
+    }
 }

@@ -8,6 +8,7 @@ use app\controllers\AuthController;
 use app\controllers\AvoidedIngredientController;
 use app\controllers\AvoidedWordController;
 use app\controllers\QuickDishController;
+use app\controllers\RecipeController;
 use app\controllers\StatusController;
 
 /**
@@ -29,5 +30,6 @@ $app->router->delete('api/avoided_ingredients', [AvoidedIngredientController::cl
 $app->router->put('api/avoided_words', [AvoidedWordController::class, 'save']);
 $app->router->delete('api/avoided_words', [AvoidedWordController::class, 'delete']);
 $app->router->post('api/quick_dishes', [QuickDishController::class, 'create']);
+$app->router->get('api/recipe', [RecipeController::class, 'show']);
 
 $app->run();
