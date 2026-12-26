@@ -3,13 +3,14 @@ export class ApiError extends Error {
   constructor(
     readonly code: string,
     message: string,
+    readonly reasons: string[] = [],
   ) {
     super(message)
   }
 }
 
 interface ErrorBody {
-  error?: { code: string; message: string }
+  error?: { code: string; message: string; reasons?: string[] }
   errorMessages?: Record<string, string>[]
 }
 
@@ -73,7 +74,7 @@ async function send<T>(method: Method, path: string, body: object = {}): Promise
 
 function toError(data: ErrorBody | null): ApiError {
   if (data?.error) {
-    return new ApiError(data.error.code, data.error.message)
+    return new ApiError(data.error.code, data.error.message, data.error.reasons)
   }
   if (data?.errorMessages) {
     return new ApiError('INVALID_INPUT', data.errorMessages.flatMap(Object.values).join(''))

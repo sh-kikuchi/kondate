@@ -1,6 +1,7 @@
 import { reactive } from 'vue'
 import { api, onLoginRequired } from './api/client'
 import { fetchStatus, type ApiStatus, type User } from './api/status'
+import { resetQuickDish } from './quickDish'
 
 /** ログイン中の人と、AIの状態。notice は、ログイン画面に戻った理由。 */
 export const session = reactive<{ status: ApiStatus | null; notice: string }>({ status: null, notice: '' })
@@ -23,6 +24,10 @@ function setUser(user: User | null, notice = '') {
     session.status.user = user
   }
   session.notice = notice
+  if (user === null) {
+    // 次にログインする人に、前の人の食材と案を見せない
+    resetQuickDish()
+  }
 }
 
 onLoginRequired((message) => setUser(null, message))

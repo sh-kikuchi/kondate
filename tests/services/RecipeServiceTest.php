@@ -54,6 +54,7 @@ class RecipeServiceTest extends DatabaseTestCase
             'type' => 'ai',
             'title' => '炒め物',
             'status' => 'ok',
+            'has_allergy' => false,
             'difficulty' => 'simple',
             'minutes' => 10,
             'ingredients' => [
@@ -84,6 +85,18 @@ class RecipeServiceTest extends DatabaseTestCase
         $recipe = $this->service->show($this->userId, $this->recipeId);
         $this->assertSame('ok', $recipe['status']);
         $this->assertCount(3, $recipe['ingredients']);
+    }
+
+    public function test_F2_9_has_allergy_only_for_my_allergies(): void
+    {
+        $hasAllergy = fn () => $this->service->show($this->userId, $this->recipeId)['has_allergy'];
+
+        $this->avoided->add($this->insertUser('taro'), '卵', 'allergy');
+        $this->avoided->add($this->userId, 'トマト', 'dislike');
+        $this->assertFalse($hasAllergy());
+
+        $this->avoided->add($this->userId, '卵', 'allergy');
+        $this->assertTrue($hasAllergy());
     }
 
     public function test_F2_3_hidden_when_an_ingredient_is_avoided_later(): void

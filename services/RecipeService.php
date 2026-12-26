@@ -33,13 +33,15 @@ class RecipeService {
             return null;
         }
 
-        $check = (new AvoidedIngredientCheck($this->avoided->list($userId)))->check($recipe);
+        $avoided = $this->avoided->list($userId);
+        $check = (new AvoidedIngredientCheck($avoided))->check($recipe);
 
         return [
             'id' => $recipe['id'],
             'type' => $recipe['type'],
             'title' => $recipe['title'],
             'status' => $check->status,
+            'has_allergy' => AvoidedIngredientService::hasAllergy($avoided),
             ...match ($check->status) {
                 CheckResult::OK => [
                     'difficulty' => $recipe['difficulty'],

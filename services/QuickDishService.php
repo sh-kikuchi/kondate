@@ -50,17 +50,18 @@ class QuickDishService extends Service {
             return ['recipes' => [], 'failure' => 'AI_UNAVAILABLE', 'reasons' => ['AIは未設定です。']];
         }
 
+        $avoided = $this->avoided->list($userId);
         $result = $this->suggestions->suggest($generator, new RecipeConditions(
             $onHand,
             $this->ingredients->stapleNames($userId),
             $difficulty,
-            $this->avoided->list($userId)
+            $avoided
         ));
         // 案の保存に失敗しても、AIを呼んだ回数は残す
         $this->logs->addCalls($userId, 'quick_dish', $generator->provider(), $result['calls']);
 
         return [
-            'recipes' => $this->save($userId, $difficulty, $result['suggestions']),
+            'recipes' => $this->save($userId, $difficulty, $result['suggestions'], AvoidedIngredientService::hasAllergy($avoided)),
             'failure' => $result['failure'],
             'reasons' => $result['reasons'],
         ];
@@ -72,16 +73,18 @@ class QuickDishService extends Service {
      * @param int $userId 使う人のID
      * @param string $difficulty 難易度
      * @param array $suggestions 検査を通った案と、検査の結果
+     * @param bool $hasAllergy アレルギーの登録があるか
      * @return array 案の要約
      * @throws Throwable 保存に失敗したとき
      */
-    private function save(int $userId, string $difficulty, array $suggestions): array {
+    private function save(int $userId, string $difficulty, array $suggestions, bool $hasAllergy): array {
         $this->beginTransaction();
         try {
             $saved = array_map(fn (array $suggestion) => $this->summary(
                 $this->recipes->createDraft($userId, $difficulty, $suggestion['recipe']),
                 $suggestion['recipe'],
-                $suggestion['check']
+                $suggestion['check'],
+                $hasAllergy
             ), $suggestions);
             $this->commit();
             return $saved;
@@ -97,13 +100,15 @@ class QuickDishService extends Service {
      * @param int $id レシピのID
      * @param array $recipe 案
      * @param CheckResult $check 検査の結果
+     * @param bool $hasAllergy アレルギーの登録があるか
      * @return array 要約。食材と手順は GET api/recipe で返す
      */
-    private function summary(int $id, array $recipe, CheckResult $check): array {
+    private function summary(int $id, array $recipe, CheckResult $check, bool $hasAllergy): array {
         return [
             'id' => $id,
             'title' => $recipe['title'],
             'status' => $check->status,
+            'has_allergy' => $hasAllergy,
             ...($check->status === CheckResult::OK ? ['minutes' => $recipe['minutes']] : ['questions' => $check->reasons]),
         ];
     }

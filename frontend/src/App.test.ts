@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import App from './App.vue'
 import { api } from './api/client'
+import { quickDish } from './quickDish'
 import { session } from './session'
 import HomeView from './views/HomeView.vue'
 
@@ -76,7 +77,7 @@ describe('App', () => {
       password: 'my-password',
       csrf_token: 'token',
     })
-    expect(wrapper.find('form').exists()).toBe(false)
+    expect(wrapper.find('input[name="password"]').exists()).toBe(false)
     expect(wrapper.text()).toContain('はなこ')
     expect(wrapper.text()).toContain('AIは未設定です')
   })
@@ -116,8 +117,21 @@ describe('App', () => {
     await wrapper.get('button').trigger('click')
     await flushPromises()
 
-    expect(wrapper.find('form').exists()).toBe(true)
+    expect(wrapper.find('input[name="password"]').exists()).toBe(true)
     expect(wrapper.text()).not.toContain('はなこ')
+  })
+
+  it('ログアウトすると、前の人の食材と案は残らない', async () => {
+    const { wrapper } = await open(status(hanako), Response.json({ user: null, csrf_token: 'new' }))
+    await flushPromises()
+    quickDish.names = ['豚こま']
+    quickDish.difficulty = 'normal'
+    quickDish.recipes = [{ id: 1, title: '炒め物', status: 'ok', has_allergy: false, minutes: 10 }]
+
+    await wrapper.get('button').trigger('click')
+    await flushPromises()
+
+    expect(quickDish).toEqual({ names: [], difficulty: 'simple', recipes: [] })
   })
 
   it('ログアウトに失敗したら、理由を出してホームに残る', async () => {
@@ -144,7 +158,7 @@ describe('App', () => {
     await expect(api('GET', 'avoided_ingredients')).rejects.toThrow()
     await flushPromises()
 
-    expect(wrapper.find('form').exists()).toBe(true)
+    expect(wrapper.find('input[name="password"]').exists()).toBe(true)
     expect(wrapper.text()).toContain('時間が経って切れました。')
 
     // もう一度ログインしてログアウトしたとき、前の理由は残らない

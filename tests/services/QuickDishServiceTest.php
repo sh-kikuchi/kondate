@@ -68,7 +68,7 @@ class QuickDishServiceTest extends DatabaseTestCase
 
         $this->assertNull($result['failure']);
         $this->assertCount(3, $result['recipes']);
-        $this->assertSame(['id', 'title', 'status', 'minutes'], array_keys($result['recipes'][0]));
+        $this->assertSame(['id', 'title', 'status', 'has_allergy', 'minutes'], array_keys($result['recipes'][0]));
 
         $row = self::$pdo->query("SELECT * FROM recipes WHERE id = {$result['recipes'][0]['id']}")->fetch();
         $this->assertEquals(
@@ -91,8 +91,9 @@ class QuickDishServiceTest extends DatabaseTestCase
 
         $recipe = $this->suggest(['豚こま'])['recipes'][0];
 
-        $this->assertSame(['id', 'title', 'status', 'questions'], array_keys($recipe));
+        $this->assertSame(['id', 'title', 'status', 'has_allergy', 'questions'], array_keys($recipe));
         $this->assertSame('needs_check', $recipe['status']);
+        $this->assertTrue($recipe['has_allergy']);
         $this->assertSame(['豚こま'], array_column($recipe['questions'], 'ingredient'));
         $this->assertSame([$avoidedId], array_column($recipe['questions'], 'avoided_ingredient_id'));
         $this->assertStringNotContainsString('炒める', json_encode($recipe, JSON_UNESCAPED_UNICODE));

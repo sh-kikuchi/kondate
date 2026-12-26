@@ -78,6 +78,13 @@ describe('api', () => {
     expect(handler).not.toHaveBeenCalled()
   })
 
+  it('理由の一覧があれば、一緒に渡す', async () => {
+    const body = { error: { code: 'NO_RECIPE', message: '作れませんでした。', reasons: ['18分かかります。'] } }
+    stubFetch(Response.json(body, { status: 422 }))
+
+    await expect(api('POST', 'quick_dishes')).rejects.toMatchObject({ reasons: ['18分かかります。'] })
+  })
+
   it('入力の検証エラーは、文言をまとめて伝える', async () => {
     stubFetch(Response.json({ errorMessages: [{ a: '一つ目。' }, { b: '二つ目。' }] }, { status: 400 }))
 

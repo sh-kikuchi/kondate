@@ -45,6 +45,16 @@ class AvoidedIngredientService extends Service {
     }
 
     /**
+     * アレルギーの登録があるかを調べる。原材料表示の確認をうながすのに使う（F2-9）。
+     *
+     * @param array $avoidedIngredients 避けたい食材（list() の形）
+     * @return bool あればtrue
+     */
+    public static function hasAllergy(array $avoidedIngredients): bool {
+        return in_array('allergy', array_column($avoidedIngredients, 'kind'), true);
+    }
+
+    /**
      * 避けたい食材を登録し、その名前を「避ける言葉」にも入れる。
      *
      * 判定に使うのは言葉だけなので、名前を入れないと、好き嫌いは登録しても避けられない。
