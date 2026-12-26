@@ -1,0 +1,139 @@
+/* 見た目：レシピ帳風・バジルの緑。色はここだけに書き、画面では var(--名前) で使う */
+:root {
+  --paper: #fbf6ea;
+  --card: #fffdf8;
+  --shade: #eadfc8;
+  --ink: #3b2f2a;
+  --line: #b8a58f;
+  --field-line: #8c7660;
+  --main: #4f7a3a;
+  --main-soft: #e6efd9;
+  --on-main: #ffffff;
+  --notice: #ffe9b0;
+  --notice-line: #a87400;
+  --on-notice: #5a3a00;
+  --error: #b00020;
+  --disabled: #e5ddcb;
+  --on-disabled: #5f5248;
+
+  /* 手で引いたような、少しゆがんだ枠 */
+  --hand: 255px 15px 225px 15px / 15px 225px 15px 255px;
+  --title-font: Yomogi, cursive;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: system-ui, 'Hiragino Sans', 'Yu Gothic UI', sans-serif;
+  line-height: 1.6;
+  accent-color: var(--main);
+}
+
+h1,
+h2,
+h3,
+#app .revuekitz-card-title {
+  font-family: var(--title-font);
+  font-weight: 400;
+  line-height: 1.35;
+  /* 手書きの文字は線が細いので、少し太らせる */
+  -webkit-text-stroke: 0.6px currentColor;
+}
+
+h1,
+h2 {
+  margin: 16px 0;
+  font-size: 28px;
+}
+
+h3,
+#app .revuekitz-card-title {
+  font-size: 21px;
+}
+
+a {
+  color: var(--main);
+}
+
+:focus-visible {
+  outline: 3px solid var(--main);
+  outline-offset: 0;
+}
+
+button {
+  padding: 0 12px;
+  border: 2px solid var(--field-line);
+  border-radius: var(--hand);
+  background: var(--card);
+  color: var(--ink);
+  font-family: inherit;
+  cursor: pointer;
+}
+
+/* その画面で一番してほしいことのボタン */
+button.primary {
+  border-color: var(--main);
+  background: var(--main);
+  color: var(--on-main);
+  font-weight: bold;
+}
+
+button:disabled {
+  border-color: var(--line);
+  background: var(--disabled);
+  color: var(--on-disabled);
+  cursor: default;
+}
+
+.error {
+  color: var(--error);
+}
+
+/* 料理の案、避けたい食材、質問を載せる紙 */
+#app .sheet {
+  border: 2px solid var(--line);
+  border-radius: var(--hand);
+  background: var(--card);
+}
+
+/* ここから下は、Revuekitzの部品の色。部品の指定に勝つよう、#app を付ける */
+#app .revuekitz-text-field {
+  padding: 0 12px;
+  border: 2px solid var(--field-line);
+  border-radius: var(--hand);
+  background: var(--card);
+  color: inherit;
+  font-family: inherit;
+}
+
+#app .revuekitz-chip {
+  border: 2px solid var(--line);
+  border-radius: var(--hand);
+  background: var(--main-soft);
+  color: inherit;
+  font-family: inherit;
+}
+
+#app .revuekitz-modal-dialog {
+  background: var(--card);
+}
+
+#app .revuekitz-tab-panel > ul li {
+  box-sizing: border-box;
+  padding: 12px 4px;
+  background: var(--main-soft);
+  color: inherit;
+  font-size: 14px;
+  text-align: center;
+  white-space: nowrap;
+}
+
+#app .revuekitz-tab-panel > div {
+  box-sizing: border-box;
+  border: 0;
+}
+
+#app .loading {
+  background: rgb(251 246 234 / 70%);
+}

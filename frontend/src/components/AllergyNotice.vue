@@ -5,7 +5,9 @@
 <style scoped>
 .notice {
   padding: 12px;
-  border-left: 4px solid #b26a00;
-  background: #fff4e0;
+  border: 2px solid var(--notice-line);
+  border-radius: 6px;
+  background: var(--notice);
+  color: var(--on-notice);
 }
 </style>

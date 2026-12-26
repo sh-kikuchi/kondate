@@ -33,7 +33,7 @@ async function submit() {
     <TextField id="next" v-model="next" type="password" class="field" autocomplete="new-password" is-required />
     <label for="again">新しいパスワード（確認用）</label>
     <TextField id="again" v-model="again" type="password" class="field" autocomplete="new-password" is-required />
-    <button type="submit" :disabled="busy">変える</button>
+    <button type="submit" class="primary" :disabled="busy">変える</button>
     <p v-if="error" class="error" role="alert">{{ error }}</p>
     <p v-if="changed" role="status">パスワードを変えました。</p>
   </form>
@@ -44,7 +44,7 @@ form {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 12px;
+  padding: 12px 0;
 }
 
 .field,
@@ -52,9 +52,5 @@ button {
   min-height: 44px;
   box-sizing: border-box;
   font-size: 16px;
-}
-
-.error {
-  color: #b00020;
 }
 </style>

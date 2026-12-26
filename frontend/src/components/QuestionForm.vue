@@ -48,7 +48,7 @@ async function save() {
 
 <template>
   <form class="questions" @submit.prevent="save">
-    <fieldset v-for="question in uniqueQuestions" :key="keyOf(question)">
+    <fieldset class="sheet" v-for="question in uniqueQuestions" :key="keyOf(question)">
       <legend>{{ question.message }}</legend>
       <RadioField
         v-model="answers[keyOf(question)]"
@@ -58,7 +58,7 @@ async function save() {
         :items="verdicts"
       />
     </fieldset>
-    <button type="submit" :disabled="!canSave">答えを保存する</button>
+    <button type="submit" class="primary" :disabled="!canSave">答えを保存する</button>
     <p v-if="error" class="error" role="alert">{{ error }}</p>
   </form>
 </template>
@@ -68,7 +68,6 @@ fieldset {
   min-width: 0;
   margin: 0 0 12px;
   padding: 12px;
-  border: 1px solid #ccc;
   overflow-wrap: anywhere;
 }
 
@@ -93,9 +92,5 @@ button {
   width: 100%;
   min-height: 44px;
   font-size: 16px;
-}
-
-.error {
-  color: #b00020;
 }
 </style>

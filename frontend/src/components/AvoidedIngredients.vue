@@ -49,7 +49,7 @@ onMounted(() => run(load))
       <label for="avoided_name">避けたい食材</label>
       <TextField id="avoided_name" v-model="name" name="name" class="field" autocomplete="off" />
       <RadioField v-model="kind" name="kind" class="kinds" style-reset :items="kinds" />
-      <button type="submit" :disabled="busy || !name.trim() || !kind">登録</button>
+      <button type="submit" class="primary" :disabled="busy || !name.trim() || !kind">登録</button>
     </form>
     <LoadingLoader :show="busy" :delay="300">読み込み中</LoadingLoader>
     <p v-if="error" class="error" role="alert">{{ error }}</p>
@@ -67,7 +67,7 @@ onMounted(() => run(load))
 
 <style scoped>
 section {
-  padding: 12px;
+  padding: 12px 0;
 }
 
 .add {
@@ -91,9 +91,5 @@ button {
 .kinds :deep(label) {
   display: inline-block;
   padding: 12px 8px;
-}
-
-.error {
-  color: #b00020;
 }
 </style>

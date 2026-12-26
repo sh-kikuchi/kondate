@@ -51,7 +51,7 @@ async function submit() {
         autocomplete="current-password"
         is-required
       />
-      <button type="submit" :disabled="sending">{{ sending ? 'ログインしています' : 'ログイン' }}</button>
+      <button type="submit" class="primary" :disabled="sending">{{ sending ? 'ログインしています' : 'ログイン' }}</button>
     </form>
   </main>
 </template>
@@ -80,9 +80,5 @@ button {
   min-height: 44px;
   margin-top: 16px;
   font-size: 16px;
-}
-
-.error {
-  color: #b00020;
 }
 </style>

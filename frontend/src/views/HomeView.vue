@@ -59,8 +59,4 @@ button {
   padding: 0 16px;
   font-size: 16px;
 }
-
-.error {
-  color: #b00020;
-}
 </style>

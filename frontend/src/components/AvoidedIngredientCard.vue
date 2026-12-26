@@ -59,7 +59,7 @@ function removeItem() {
 </script>
 
 <template>
-  <article>
+  <article class="sheet">
     <header>
       <h3>{{ item.name }}（{{ KIND_NAMES[item.kind] }}）</h3>
       <button type="button" class="delete" :disabled="busy" @click="confirming = true">削除</button>
@@ -107,8 +107,6 @@ function removeItem() {
 article {
   margin-top: 16px;
   padding: 12px;
-  border: 1px solid #ccc;
-  border-radius: 10px;
 }
 
 header,
@@ -143,10 +141,6 @@ button {
 
 .ok {
   margin-top: 12px;
-}
-
-.error {
-  color: #b00020;
 }
 
 .confirm {

@@ -44,7 +44,7 @@ onMounted(() => run(load))
 
 <style scoped>
 section {
-  padding: 12px;
+  padding: 12px 0;
 }
 
 form {
@@ -62,9 +62,5 @@ button {
   min-height: 44px;
   box-sizing: border-box;
   font-size: 16px;
-}
-
-.error {
-  color: #b00020;
 }
 </style>

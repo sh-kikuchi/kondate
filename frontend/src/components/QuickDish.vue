@@ -90,7 +90,7 @@ onMounted(async () => {
       <RadioField v-model="quickDish.difficulty" name="difficulty" class="difficulty" style-reset :items="difficulties" />
     </fieldset>
 
-    <button type="button" class="think" :disabled="!canThink" @click="think">料理を考えてもらう</button>
+    <button type="button" class="think primary" :disabled="!canThink" @click="think">料理を考えてもらう</button>
     <LoadingLoader :show="thinking">料理を考えています</LoadingLoader>
 
     <div v-if="error" class="error" role="alert">
@@ -103,7 +103,7 @@ onMounted(async () => {
     <template v-if="quickDish.recipes.length">
       <AllergyNotice v-if="quickDish.recipes.some((recipe) => recipe.has_allergy)" />
       <RouterLink v-for="recipe in quickDish.recipes" :key="recipe.id" :to="`/recipes/${recipe.id}`" class="recipe">
-        <CardFlame class="card" :title="recipe.title" :subtitle="note(recipe)" />
+        <CardFlame class="card sheet" :title="recipe.title" :subtitle="note(recipe)" />
       </RouterLink>
     </template>
   </section>
@@ -153,10 +153,6 @@ fieldset {
   width: 100%;
 }
 
-.error {
-  color: #b00020;
-}
-
 .recipe {
   display: block;
   margin-top: 12px;
@@ -165,7 +161,7 @@ fieldset {
 }
 
 .recipe .card {
-  border: 1px solid #ccc;
+  box-shadow: 3px 4px 0 var(--shade);
   overflow-wrap: anywhere;
 }
 </style>

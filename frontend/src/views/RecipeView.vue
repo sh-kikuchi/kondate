@@ -41,9 +41,9 @@ onMounted(() => run(load))
 
       <template v-if="recipe.status === 'ok'">
         <h3>食材</h3>
-        <ul>
+        <ul class="ingredients">
           <li v-for="(ingredient, index) in recipe.ingredients" :key="index">
-            {{ ingredient.name }} {{ amount(ingredient) }}
+            <span>{{ ingredient.name }}</span> <span>{{ amount(ingredient) }}</span>
           </li>
         </ul>
         <h3>手順</h3>
@@ -96,7 +96,33 @@ li {
   margin-bottom: 8px;
 }
 
-.error {
-  color: #b00020;
+h3 {
+  margin: 24px 0 8px;
+  padding-bottom: 4px;
+  border-bottom: 2px solid var(--main);
+}
+
+.ingredients {
+  padding: 0;
+  list-style: none;
+}
+
+.ingredients li {
+  display: flex;
+  gap: 16px;
+  justify-content: space-between;
+  margin: 0;
+  padding: 6px 2px;
+  border-bottom: 1px dashed var(--line);
+}
+
+ol {
+  padding-left: 32px;
+}
+
+ol li::marker {
+  color: var(--main);
+  font-size: 20px;
+  font-family: var(--title-font);
 }
 </style>

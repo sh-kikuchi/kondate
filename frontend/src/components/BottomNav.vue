@@ -16,8 +16,8 @@ nav {
   bottom: 0;
   left: 0;
   display: flex;
-  border-top: 1px solid #ccc;
-  background: #fff;
+  border-top: 2px solid var(--line);
+  background: var(--card);
 }
 
 a {
@@ -29,7 +29,8 @@ a {
 }
 
 a[aria-current='page'] {
+  color: var(--main);
   font-weight: bold;
-  box-shadow: inset 0 3px #00a968;
+  box-shadow: inset 0 4px var(--main);
 }
 </style>
