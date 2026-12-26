@@ -8,18 +8,23 @@ import {
   type AvoidedIngredient,
   type Kind,
 } from '../api/avoided'
+import type { Question } from '../api/recipes'
+import { fetchStapleQuestions } from '../api/staples'
 import { useTask } from '../task'
 import AvoidedIngredientCard from './AvoidedIngredientCard.vue'
 
 const kinds = Object.entries(KIND_NAMES).map(([value, text]) => ({ text, value }))
 
 const items = ref<AvoidedIngredient[] | null>(null)
+const questions = ref<Question[]>([])
 const name = ref('')
 const kind = ref<Kind | ''>('')
 const { busy, error, run } = useTask(true)
 
 async function load() {
-  items.value = await fetchAvoidedIngredients()
+  const [latestItems, latestQuestions] = await Promise.all([fetchAvoidedIngredients(), fetchStapleQuestions()])
+  items.value = latestItems
+  questions.value = latestQuestions
 }
 
 async function add() {
@@ -50,7 +55,13 @@ onMounted(() => run(load))
     <p v-if="error" class="error" role="alert">{{ error }}</p>
 
     <p v-if="items?.length === 0">まだ登録がありません。</p>
-    <AvoidedIngredientCard v-for="item in items" :key="item.id" :item="item" @changed="run(load)" />
+    <AvoidedIngredientCard
+      v-for="item in items"
+      :key="item.id"
+      :item="item"
+      :questions="questions.filter((question) => question.avoided_ingredient_id === item.id)"
+      @changed="run(load)"
+    />
   </section>
 </template>
 

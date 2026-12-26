@@ -9,16 +9,23 @@ import {
   type AvoidedIngredient,
   type AvoidedWord,
 } from '../api/avoided'
+import type { Question } from '../api/recipes'
 import { splitNames } from '../names'
 import { useTask } from '../task'
 import NameChips from './NameChips.vue'
+import QuestionForm from './QuestionForm.vue'
 
-const props = defineProps<{ item: AvoidedIngredient }>()
+const props = defineProps<{
+  item: AvoidedIngredient
+  /** 使えるか、まだ答えていない常備品の質問。 */
+  questions: Question[]
+}>()
 /** 保存できたので、一覧を読み直してほしい。 */
 const emit = defineEmits<{ changed: [] }>()
 
 const text = ref('')
 const confirming = ref(false)
+const answering = ref(false)
 const { busy, error, run } = useTask()
 
 const ngWords = computed(() => props.item.words.filter((word) => word.verdict === 'ng'))
@@ -78,6 +85,11 @@ function removeItem() {
       使える言葉
       <NameChips :names="namesOf(okWords)" :disabled="busy" @remove="remove" />
     </div>
+    <template v-if="questions.length">
+      <p>常備品のうち{{ questions.length }}つが、使えるか未回答です。</p>
+      <button v-if="!answering" type="button" class="answer" @click="answering = true">まとめて答える</button>
+      <QuestionForm v-else :questions="questions" @saved="emit('changed')" />
+    </template>
     <p v-if="error" class="error" role="alert">{{ error }}</p>
 
     <div v-if="confirming" class="confirm">

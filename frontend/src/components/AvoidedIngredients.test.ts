@@ -1,5 +1,5 @@
 import { flushPromises, mount } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { failure, requests, stubFetch } from '../testing'
 import AvoidedIngredients from './AvoidedIngredients.vue'
 
@@ -17,14 +17,29 @@ const tomato = { id: 2, name: 'トマト', kind: 'dislike', words: [] }
 const list = (...items: object[]) => Response.json({ avoided_ingredients: items })
 const done = () => Response.json({ deleted: true })
 
+const ask = (ingredient: string, id = 1) => ({
+  message: `「${ingredient}」は使えますか？`,
+  ingredient,
+  avoided_ingredient_id: id,
+})
+let questions: object[] = []
+
 async function open(...responses: Response[]) {
   const mock = stubFetch(...responses)
+  // 未回答の質問は、一覧を読むたびに取りに行くので、ほかの通信とは別に答える
+  vi.stubGlobal('fetch', (...args: [string, RequestInit?]) =>
+    args[0] === '/api/staple_questions' ? Promise.resolve(Response.json({ questions })) : mock(...args),
+  )
   const wrapper = mount(AvoidedIngredients)
   await flushPromises()
   return { wrapper, mock }
 }
 
 describe('AvoidedIngredients', () => {
+  beforeEach(() => {
+    questions = []
+  })
+
   it('F2-1 種類と、避ける言葉、使える言葉を分けて出す', async () => {
     const { wrapper } = await open(list(wheat, tomato))
 
@@ -119,6 +134,32 @@ describe('AvoidedIngredients', () => {
     await flushPromises()
     expect(requests(mock)[1]).toEqual(['DELETE', 'avoided_ingredients', { id: 1 }])
     expect(wrapper.findAll('article')).toHaveLength(0)
+  })
+
+  it('F2-10 未回答の常備品の数を出し、答えた分だけ保存できる', async () => {
+    questions = [ask('塩'), ask('味噌'), ask('塩', 9)]
+    const { wrapper, mock } = await open(list(wheat, tomato), Response.json({ avoided_ingredient: {} }), list(wheat))
+    const [first, second] = wrapper.findAll('article')
+    expect(first!.text()).toContain('常備品のうち2つが、使えるか未回答です')
+    expect(second!.text()).not.toContain('未回答')
+    expect(first!.find('fieldset').exists()).toBe(false)
+
+    await first!.get('.answer').trigger('click')
+    expect(first!.findAll('legend').map((legend) => legend.text())).toEqual(['「塩」は使えますか？', '「味噌」は使えますか？'])
+    expect(first!.findAll('fieldset input').some((input) => (input.element as HTMLInputElement).checked)).toBe(false)
+    expect(first!.get('.questions button').attributes('disabled')).toBeDefined()
+
+    await first!.findAll('fieldset')[1]!.get('input[value="ng"]').setValue()
+    questions = [ask('塩')]
+    await first!.get('.questions').trigger('submit')
+    await flushPromises()
+
+    expect(requests(mock)[1]).toEqual([
+      'PUT',
+      'avoided_words',
+      { avoided_ingredient_id: 1, words: [{ word: '味噌', verdict: 'ng' }] },
+    ])
+    expect(wrapper.text()).toContain('常備品のうち1つが、使えるか未回答です')
   })
 
   it('読み込めなければ、理由を出し、「登録がない」とは出さない', async () => {
