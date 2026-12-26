@@ -29,7 +29,7 @@ class AvoidedIngredientController extends ApiController {
             return;
         }
 
-        $this->json(['avoided_ingredients' => $this->service->list()]);
+        $this->json(['avoided_ingredients' => $this->service->list($this->userId())]);
     }
 
     /**
@@ -44,7 +44,7 @@ class AvoidedIngredientController extends ApiController {
         }
 
         $name = $request->trimmedName();
-        $added = $this->service->add($name, $request->kind);
+        $added = $this->service->add($this->userId(), $name, $request->kind);
 
         if ($added === null) {
             $this->alreadyExists("「{$name}」はすでに登録されています。種類を変えるときは、削除してから登録し直してください。");
@@ -65,7 +65,7 @@ class AvoidedIngredientController extends ApiController {
             return;
         }
 
-        $this->service->remove($request->id)
+        $this->service->remove($this->userId(), $request->id)
             ? $this->json(['deleted' => true])
             : $this->notFound('避けたい食材が見つかりませんでした。画面を読み込み直してください。');
     }

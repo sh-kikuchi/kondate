@@ -30,7 +30,7 @@ class AvoidedWordController extends ApiController {
             return;
         }
 
-        $saved = $this->service->saveWords($request->avoided_ingredient_id, $request->trimmedWords());
+        $saved = $this->service->saveWords($this->userId(), $request->avoided_ingredient_id, $request->trimmedWords());
 
         $saved === null
             ? $this->notFound('避けたい食材が見つかりませんでした。画面を読み込み直してください。')
@@ -48,7 +48,7 @@ class AvoidedWordController extends ApiController {
             return;
         }
 
-        $this->service->removeWord($request->id)
+        $this->service->removeWord($this->userId(), $request->id)
             ? $this->json(['deleted' => true])
             : $this->notFound('言葉が見つかりませんでした。画面を読み込み直してください。');
     }

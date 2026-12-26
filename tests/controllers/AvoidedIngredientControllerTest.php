@@ -16,6 +16,7 @@ use app\services\AvoidedIngredientService;
 #[PreserveGlobalState(false)]
 class AvoidedIngredientControllerTest extends TestCase
 {
+    private const USER_ID = 7;
     private const EGG = ['id' => 1, 'name' => '卵', 'kind' => 'allergy', 'words' => []];
 
     /**
@@ -46,7 +47,8 @@ class AvoidedIngredientControllerTest extends TestCase
     {
         $service = $this->createMock(AvoidedIngredientService::class);
         foreach ($results as $method => $result) {
-            $service->method($method)->willReturn($result);
+            // F9-3：どのアクションも、ログイン中の人のIDを最初に渡す
+            $service->expects($this->once())->method($method)->with(self::USER_ID)->willReturn($result);
         }
         if ($results === []) {
             $service->expects($this->never())->method($this->anything());
@@ -54,7 +56,7 @@ class AvoidedIngredientControllerTest extends TestCase
 
         $instance = new $controller(new Session(), $service);
         $_SESSION['csrf_token']['api'] = 'token';
-        $_SESSION['user'] = $loggedIn ? ['id' => 1, 'display_name' => 'はなこ'] : null;
+        $_SESSION['user'] = $loggedIn ? ['id' => self::USER_ID, 'display_name' => 'はなこ'] : null;
         $_POST['csrf_token'] = $token;
 
         // Response は、組み立てるときに出力のバッファを始める
@@ -92,7 +94,7 @@ class AvoidedIngredientControllerTest extends TestCase
         return $this->fill(new IdRequest(), ['id' => 1]);
     }
 
-    public function test_success(): void
+    public function test_F9_3_success_with_the_id_of_the_logged_in_user(): void
     {
         $food = AvoidedIngredientController::class;
         $word = AvoidedWordController::class;

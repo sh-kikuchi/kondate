@@ -72,6 +72,15 @@ abstract class ApiController extends Controller {
     }
 
     /**
+     * ログイン中の人のIDを返す。ログインを確かめたあとに使う。
+     *
+     * @return int 使う人のID
+     */
+    protected function userId(): int {
+        return $_SESSION['user']['id'];
+    }
+
+    /**
      * ログインしているかを確かめる。していなければ401を返す。
      *
      * @return bool ログインしていればtrue。falseのとき、呼び出し元は何もせず終わる

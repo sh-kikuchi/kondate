@@ -33,6 +33,10 @@ flowchart LR
 
 ```mermaid
 erDiagram
+  users ||--o{ ingredients : has
+  users ||--o{ avoided_ingredients : has
+  users ||--o{ recipes : has
+  users ||--o{ llm_logs : has
   avoided_ingredients ||--o{ avoided_words : has
   recipes ||--o{ recipe_ingredients : has
   recipes ||--o{ recipe_steps : has
@@ -48,17 +52,18 @@ erDiagram
 | テーブル | 列 | 補足 |
 |---|---|---|
 | `users` | `login_name`（重複不可）、`display_name`、`password_hash`、`failed_count`、`locked_until` | パスワードは、元に戻せない形で保存する |
-| `ingredients` | `name`（重複不可）、`is_staple`、`reference_price` | 常備品と値段の一覧。すべての食材を登録する場所ではない |
-| `avoided_ingredients` | `name`（重複不可）、`kind`（`allergy`/`dislike`） | 同じ食材を両方の種類には登録できない |
+| `ingredients` | `user_id`、`name`（同じ人の中で重複不可）、`is_staple`、`reference_price` | 常備品と値段の一覧。すべての食材を登録する場所ではない |
+| `avoided_ingredients` | `user_id`、`name`（同じ人の中で重複不可）、`kind`（`allergy`/`dislike`） | 同じ食材を両方の種類には登録できない |
 | `avoided_words` | `avoided_ingredient_id`、`word`、`verdict`（`ng`/`ok`） | 同じ避けたい食材の中で `word` は重複不可 |
-| `recipes` | `type`（`ai`/`link`）、`title`、`difficulty`、`minutes`、`servings`、`url`、`site_name`、`memo`、`is_saved`、`can_batch_cook` | |
+| `recipes` | `user_id`、`type`（`ai`/`link`）、`title`、`difficulty`、`minutes`、`servings`、`url`、`site_name`、`memo`、`is_saved`、`can_batch_cook` | |
 | `recipe_ingredients` | `recipe_id`、`name`、`quantity`、`unit` | `ingredients` とは名前で照合する。外部キーは張らない |
 | `recipe_steps` | `recipe_id`、`step_no`、`body` | お気に入りリンクでは0件 |
 | `menus` | `start_date`、`budget`、`use_batch_cooking` | |
 | `menu_days` | `menu_id`、`date`、`difficulty`、`recipe_id`、`cooked_on_day_id`、`reason`、`status` | `status` は `empty`/`planned`/`ready` |
 | `menu_inputs` | `menu_id`、`name`、`amount_text` | その献立を作ったときの手元の食材 |
-| `llm_logs` | `purpose`、`provider`、`input_tokens`、`output_tokens`、`result` | 1日の上限の判定にも使う |
+| `llm_logs` | `user_id`、`purpose`、`provider`、`input_tokens`、`output_tokens`、`result` | 1人1日の上限の判定にも使う |
 
+- **持ち主**：`user_id` のない子のテーブルは、親の持ち主に従う。使う人を消すと、その人のデータも `llm_logs` を含めて消える
 - **値段**は「1回買う分」で登録する（例：玉ねぎ3個 198円なら198）。買い物リストに載った食材ごとに1回分を足す。使う量からの換算はしない
 - **買い物リスト**は保存しない。毎回計算する
 - **案の掃除**：保存されず、献立にも使われていない案は、30日で消す

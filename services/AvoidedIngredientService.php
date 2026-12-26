@@ -9,6 +9,8 @@ use app\repositories\AvoidedWordRepository;
 
 /**
  * 避けたい食材と、それぞれの「使える」「避ける」の言葉を管理する。
+ *
+ * データは人ごとに分ける。他の人のものは、ないものとして扱う。
  */
 class AvoidedIngredientService extends Service {
     /**
@@ -25,11 +27,12 @@ class AvoidedIngredientService extends Service {
     /**
      * 避けたい食材の一覧を、それぞれの言葉と一緒に返す。
      *
+     * @param int $userId 使う人のID
      * @return array<int, array{id: int, name: string, kind: string, words: array}> 登録した順
      */
-    public function list(): array {
+    public function list(int $userId): array {
         $wordsById = [];
-        foreach ($this->words->listAll() as $word) {
+        foreach ($this->words->listByUser($userId) as $word) {
             $id = $word['avoided_ingredient_id'];
             unset($word['avoided_ingredient_id']);
             $wordsById[$id][] = $word;
@@ -37,7 +40,7 @@ class AvoidedIngredientService extends Service {
 
         return array_map(
             fn (array $row) => [...$row, 'words' => $wordsById[$row['id']] ?? []],
-            $this->ingredients->listAll()
+            $this->ingredients->listByUser($userId)
         );
     }
 
@@ -46,21 +49,22 @@ class AvoidedIngredientService extends Service {
      *
      * 判定に使うのは言葉だけなので、名前を入れないと、好き嫌いは登録しても避けられない。
      *
+     * @param int $userId 使う人のID
      * @param string $name 食材名
      * @param string $kind 種類（allergy：アレルギー、dislike：好き嫌い）
      * @return array|null 登録した食材。同じ名前がすでにあればnull
      */
-    public function add(string $name, string $kind): ?array {
-        if ($this->ingredients->findByColumn('name', $name) !== null) {
+    public function add(int $userId, string $name, string $kind): ?array {
+        if ($this->ingredients->findByName($userId, $name) !== null) {
             return null;
         }
 
-        return $this->transaction(function () use ($name, $kind) {
-            $this->ingredients->create(['name' => $name, 'kind' => $kind]);
-            $id = $this->ingredients->findByColumn('name', $name)['id'];
+        return $this->transaction(function () use ($userId, $name, $kind) {
+            $this->ingredients->create(['user_id' => $userId, 'name' => $name, 'kind' => $kind]);
+            $id = $this->ingredients->findByName($userId, $name)['id'];
             $this->words->save($id, $name, 'ng');
 
-            return $this->find($id);
+            return $this->find($userId, $id);
         });
     }
 
@@ -69,11 +73,12 @@ class AvoidedIngredientService extends Service {
      *
      * 言葉は、DBの外部キー（ON DELETE CASCADE）で消える。
      *
+     * @param int $userId 使う人のID
      * @param int $id 避けたい食材のID
      * @return bool 削除したらtrue、見つからなければfalse
      */
-    public function remove(int $id): bool {
-        return $this->ingredients->findById($id) !== null && $this->ingredients->delete($id);
+    public function remove(int $userId, int $id): bool {
+        return $this->ingredients->findOwned($userId, $id) !== null && $this->ingredients->delete($id);
     }
 
     /**
@@ -81,43 +86,46 @@ class AvoidedIngredientService extends Service {
      *
      * 途中で失敗したら、1つも保存しない。
      *
+     * @param int $userId 使う人のID
      * @param int $id 避けたい食材のID
      * @param array<int, array{word: string, verdict: string}> $words 言葉と答え（ok：使える、ng：避ける）
      * @return array|null 保存後の食材。見つからなければnull
      * @throws Throwable 保存に失敗したとき
      */
-    public function saveWords(int $id, array $words): ?array {
-        if ($this->ingredients->findById($id) === null) {
+    public function saveWords(int $userId, int $id, array $words): ?array {
+        if ($this->ingredients->findOwned($userId, $id) === null) {
             return null;
         }
 
-        return $this->transaction(function () use ($id, $words) {
+        return $this->transaction(function () use ($userId, $id, $words) {
             foreach ($words as $word) {
                 $this->words->save($id, $word['word'], $word['verdict']);
             }
 
-            return $this->find($id);
+            return $this->find($userId, $id);
         });
     }
 
     /**
      * 言葉を1つ削除する。
      *
+     * @param int $userId 使う人のID
      * @param int $id 言葉のID
      * @return bool 削除したらtrue、見つからなければfalse
      */
-    public function removeWord(int $id): bool {
-        return $this->words->findById($id) !== null && $this->words->delete($id);
+    public function removeWord(int $userId, int $id): bool {
+        return $this->words->findOwned($userId, $id) !== null && $this->words->delete($id);
     }
 
     /**
      * 避けたい食材を1件、言葉と一緒に返す。
      *
+     * @param int $userId 使う人のID
      * @param int $id 避けたい食材のID
      * @return array|null 見つからなければnull
      */
-    private function find(int $id): ?array {
-        return array_find($this->list(), fn (array $row) => $row['id'] === $id);
+    private function find(int $userId, int $id): ?array {
+        return array_find($this->list($userId), fn (array $row) => $row['id'] === $id);
     }
 
     /**

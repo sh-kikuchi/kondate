@@ -3,9 +3,12 @@
 namespace app\repositories;
 
 use app\aura\Repository;
+use app\aura\database\QueryBuilder;
 
 /**
  * 避けたい食材ごとの言葉（avoided_words）を読み書きする。
+ *
+ * 言葉の持ち主は、避けたい食材の持ち主で決まる。
  */
 class AvoidedWordRepository extends Repository {
     /**
@@ -16,12 +19,24 @@ class AvoidedWordRepository extends Repository {
     }
 
     /**
-     * すべての言葉を、登録した順に返す。
+     * 使う人の言葉を、登録した順に返す。
      *
+     * @param int $userId 使う人のID
      * @return array<int, array{id: int, avoided_ingredient_id: int, word: string, verdict: string}>
      */
-    public function listAll(): array {
-        return $this->builder()->select('id', 'avoided_ingredient_id', 'word', 'verdict')->orderBy('id')->get();
+    public function listByUser(int $userId): array {
+        return $this->ownedBy($userId)->orderBy('avoided_words.id')->get();
+    }
+
+    /**
+     * 使う人の言葉を、IDで1つ探す。
+     *
+     * @param int $userId 使う人のID
+     * @param int $id 言葉のID
+     * @return array|null 見つからないか、他の人のものならnull
+     */
+    public function findOwned(int $userId, int $id): ?array {
+        return $this->ownedBy($userId)->where('avoided_words.id', $id)->first();
     }
 
     /**
@@ -41,5 +56,18 @@ class AvoidedWordRepository extends Repository {
         $existing === null
             ? $this->create(['avoided_ingredient_id' => $avoidedIngredientId, 'word' => $word, 'verdict' => $verdict])
             : $this->update($existing['id'], ['verdict' => $verdict]);
+    }
+
+    /**
+     * 使う人の言葉だけに絞ったクエリを作る。
+     *
+     * @param int $userId 使う人のID
+     * @return QueryBuilder 絞り込んだクエリ
+     */
+    private function ownedBy(int $userId): QueryBuilder {
+        return $this->builder()
+            ->select('avoided_words.id', 'avoided_words.avoided_ingredient_id', 'avoided_words.word', 'avoided_words.verdict')
+            ->join('avoided_ingredients', 'avoided_words.avoided_ingredient_id', 'avoided_ingredients.id')
+            ->where('avoided_ingredients.user_id', $userId);
     }
 }

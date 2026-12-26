@@ -161,6 +161,17 @@ abstract class DatabaseTestCase extends TestCase
     }
 
     /**
+     * 使う人を1人登録する。
+     *
+     * @param string $loginName ログイン名
+     * @return int 使う人のID
+     */
+    protected function insertUser(string $loginName): int
+    {
+        return $this->insert('users', ['login_name' => $loginName, 'display_name' => $loginName, 'password_hash' => 'x']);
+    }
+
+    /**
      * テーブルの行数を返す。
      *
      * @param string $table テーブル名
