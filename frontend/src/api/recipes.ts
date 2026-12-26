@@ -46,3 +46,15 @@ export async function suggestRecipes(names: string[], difficulty: Difficulty): P
 export async function fetchRecipe(id: number | string): Promise<Recipe> {
   return (await api<{ recipe: Recipe }>('GET', `recipe?id=${encodeURIComponent(id)}`)).recipe
 }
+
+export type Verdict = 'ok' | 'ng'
+
+/** 質問への答えを、避けたい食材ごとにまとめて保存する。 */
+export async function saveAnswers(answers: (Question & { verdict: Verdict })[]) {
+  for (const id of new Set(answers.map((answer) => answer.avoided_ingredient_id))) {
+    const words = answers
+      .filter((answer) => answer.avoided_ingredient_id === id)
+      .map(({ ingredient, verdict }) => ({ word: ingredient, verdict }))
+    await api('PUT', 'avoided_words', { avoided_ingredient_id: id, words })
+  }
+}
