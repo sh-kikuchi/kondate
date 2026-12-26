@@ -1,38 +1,61 @@
 <script setup lang="ts">
-import { LoadingLoader } from 'revuekitz'
-import { onMounted, ref } from 'vue'
-import { fetchStatus, type ApiStatus } from '../api/status'
+import { ref } from 'vue'
+import { logout, session } from '../session'
 
-const status = ref<ApiStatus | null>(null)
-const failed = ref(false)
-const loading = ref(true)
+const error = ref('')
+const sending = ref(false)
 
-onMounted(async () => {
+async function submitLogout() {
+  sending.value = true
+  error.value = ''
   try {
-    status.value = await fetchStatus()
-  } catch {
-    failed.value = true
+    await logout()
+  } catch (e) {
+    error.value = (e as Error).message
   } finally {
-    loading.value = false
+    sending.value = false
   }
-})
+}
 </script>
 
 <template>
-  <main>
+  <main v-if="session.status">
     <h1>kondate</h1>
-    <LoadingLoader :show="loading" :delay="300">読み込み中</LoadingLoader>
-    <p v-if="failed" role="alert">
-      サーバーにつながりませんでした。サーバーが動いているか確かめて、もう一度読み込んでください。
-    </p>
-    <p v-else-if="status">
-      {{ status.ai_available ? 'AIを使えます' : status.ai_unavailable_reason }}
-    </p>
+    <div class="user">
+      <span class="name">{{ session.status.user?.display_name }}さん</span>
+      <button type="button" :disabled="sending" @click="submitLogout">ログアウト</button>
+    </div>
+    <p v-if="error" class="error" role="alert">{{ error }}</p>
+    <p>{{ session.status.ai_available ? 'AIを使えます' : session.status.ai_unavailable_reason }}</p>
   </main>
 </template>
 
 <style scoped>
 main {
   padding: 16px;
+}
+
+.user {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* 表示名は50文字まであるので、長いときは折り返す */
+.name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+button {
+  flex-shrink: 0;
+  min-height: 44px;
+  padding: 0 16px;
+  font-size: 16px;
+}
+
+.error {
+  color: #b00020;
 }
 </style>
