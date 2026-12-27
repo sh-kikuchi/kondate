@@ -135,7 +135,7 @@ GhostPHPのルーターは `/menus/3` のような可変のパスと、ハイフ
 | `GET api/recipes`、`GET api/recipe?id=` | 一覧、1件 | 1 |
 | `POST api/recipes`、`PUT`、`DELETE` | リンクの登録、保存の切り替え、削除 | 2 |
 | `GET`・`POST`・`DELETE api/avoided_ingredients` | 避けたい食材 | 1 |
-| `POST api/avoided_words/suggest` | 避ける言葉の案をAIに出させる | 1 |
+| `POST api/avoided_words/suggest` | 避ける言葉の案をAIに出させる。返すだけで、登録はしない | 1 |
 | `PUT api/avoided_words` | 「使える」「避ける」を保存する。複数をまとめて送れる | 1 |
 | `DELETE api/avoided_words` | 言葉を1つ削除する | 1 |
 | `GET`・`PUT api/ingredients` | 常備品と値段。外すときは、行を消さずに `is_staple` を0にする | 1、5 |
@@ -170,6 +170,7 @@ GhostPHPのルーターは `/menus/3` のような可変のパスと、ハイフ
 | `NO_RECIPE`（作り直しても検査を通らない） | 422 |
 | `LIMIT`（1日の上限に達した。作り直しの途中も含む） | 429 |
 | `NETWORK`、`TIMEOUT` | 502、504 |
+| `UNREADABLE`（避ける言葉の案を読み取れない） | 502 |
 | `REFUSED`（キーやモデル名の間違いなど）、`BUSY`（AIの会社が決めた回数の超過） | 502、503 |
 | `AI_UNAVAILABLE` | 503 |
 

@@ -53,6 +53,16 @@ class FakeRecipeGenerator implements RecipeGenerator {
     }
 
     /**
+     * 決まった言葉を返す。
+     *
+     * @param string $name 避けたい食材の名前
+     * @return string JSON
+     */
+    public function suggestWords(string $name): string {
+        return json_encode(['words' => ["{$name}粉", "{$name}ソース", "{$name}エキス"]], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+    }
+
+    /**
      * 外部と通信しないので、使用量はない。
      *
      * @return null いつもnull

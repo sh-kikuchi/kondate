@@ -109,6 +109,51 @@ describe('AvoidedIngredients', () => {
     expect((wrapper.get('input[name="word"]').element as HTMLInputElement).value).toBe('')
   })
 
+  it('F2-2 AIの案から、選んだ言葉だけを足す', async () => {
+    const { wrapper, mock } = await open(
+      list(wheat),
+      Response.json({ words: ['パン', 'うどん'] }),
+      Response.json({ avoided_ingredient: {} }),
+      list(wheat),
+    )
+    await wrapper.get('.suggest button').trigger('click')
+    await flushPromises()
+
+    expect(requests(mock)[1]).toEqual(['POST', 'avoided_words/suggest', { id: 1 }])
+    const boxes = wrapper.findAll('.suggest input')
+    expect(wrapper.get('.suggest').text()).toContain('抜けや間違い')
+    expect(boxes.some((box) => (box.element as HTMLInputElement).checked)).toBe(false)
+    expect(wrapper.get('.suggest form button').attributes('disabled')).toBeDefined()
+
+    await boxes[1]!.setValue(true)
+    await wrapper.get('.suggest form').trigger('submit')
+    await flushPromises()
+
+    expect(requests(mock)[2]).toEqual([
+      'PUT',
+      'avoided_words',
+      { avoided_ingredient_id: 1, words: [{ word: 'うどん', verdict: 'ng' }] },
+    ])
+    expect(wrapper.find('.suggest form').exists()).toBe(false)
+  })
+
+  it('F2-2 新しい案がなければ、そう伝える', async () => {
+    const { wrapper } = await open(list(wheat), Response.json({ words: [] }))
+    await wrapper.get('.suggest button').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.get('.suggest').text()).toContain('新しい案はありませんでした')
+  })
+
+  it('F2-2 案を出せなければ、理由も出す', async () => {
+    const error = { code: 'LIMIT', message: '案を出せませんでした。', reasons: ['今日の回数を使い切りました。'] }
+    const { wrapper } = await open(list(wheat), Response.json({ error }, { status: 429 }))
+    await wrapper.get('.suggest button').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.get('[role="alert"]').text()).toBe('案を出せませんでした。今日の回数を使い切りました。')
+  })
+
   it('言葉を1つ消せる', async () => {
     const { wrapper, mock } = await open(list(wheat), done(), list(wheat))
 

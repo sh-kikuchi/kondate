@@ -122,6 +122,17 @@ class ApiRecipeGeneratorTest extends TestCase
         $this->assertNull($generator->lastUsage());
     }
 
+    public function test_F2_2_asks_for_words_with_nothing_but_the_name(): void
+    {
+        $generator = $this->generator(self::reply([['text' => '{"words":["パン"]}']], ['promptTokenCount' => 1]));
+
+        $this->assertSame('{"words":["パン"]}', $generator->suggestWords('小麦'));
+        $this->assertSame(['input' => 1, 'output' => 0], $generator->lastUsage());
+        $this->assertStringContainsString('小麦', $this->body());
+        $this->assertStringContainsString('"words"', $this->body());
+        $this->assertStringNotContainsString('アレルギー', $this->body());
+    }
+
     /**
      * @return array<string, array{Response}> 案が入っていない返事
      */

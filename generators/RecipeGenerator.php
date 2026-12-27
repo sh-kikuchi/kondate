@@ -26,6 +26,15 @@ interface RecipeGenerator {
     public function generate(RecipeConditions $conditions, array $rejections): string;
 
     /**
+     * 避けたい食材を見分けるための、避ける言葉の案を出す。
+     *
+     * @param string $name 避けたい食材の名前
+     * @return string 答えの文字。正しければ {"words": [言葉, ...]} の形のJSON
+     * @throws GeneratorException 答えを受け取れなかったとき
+     */
+    public function suggestWords(string $name): string;
+
+    /**
      * 最後に受け取った答えの使用量（トークン数）を返す。
      *
      * @return array{input: int, output: int}|null 分からなければnull

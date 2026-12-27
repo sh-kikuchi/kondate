@@ -10,17 +10,6 @@ use app\services\QuickDishService;
  * とっさの一品の依頼を受け付ける。
  */
 class QuickDishController extends ApiController {
-    /** @var array<string, array{int, string, string}> 案がないときの、ステータスと画面に出す文言 */
-    private const FAILURES = [
-        'NO_RECIPE' => [422, 'Unprocessable Content', '条件に合う料理を作れませんでした。食材か難易度を変えて、もう一度試してください。'],
-        'LIMIT' => [429, 'Too Many Requests', '今日はもう、料理を考えられません。'],
-        'NETWORK' => [502, 'Bad Gateway', '料理を考えられませんでした。'],
-        'REFUSED' => [502, 'Bad Gateway', '料理を考えられませんでした。'],
-        'AI_UNAVAILABLE' => [503, 'Service Unavailable', '料理を考えられませんでした。管理する人に、AIの設定を頼んでください。'],
-        'BUSY' => [503, 'Service Unavailable', '料理を考えられませんでした。'],
-        'TIMEOUT' => [504, 'Gateway Timeout', '料理を考えられませんでした。'],
-    ];
-
     /**
      * @param Session $session セッションを始めるために受け取る
      * @param QuickDishService $service とっさの一品の処理
@@ -49,7 +38,11 @@ class QuickDishController extends ApiController {
             return;
         }
 
-        [$status, $text, $message] = self::FAILURES[$result['failure']];
-        $this->error($status, $text, $result['failure'], $message, ['reasons' => $result['reasons']]);
+        $this->aiFailure($result, match ($result['failure']) {
+            'NO_RECIPE' => '条件に合う料理を作れませんでした。食材か難易度を変えて、もう一度試してください。',
+            'LIMIT' => '今日はもう、料理を考えられません。',
+            'AI_UNAVAILABLE' => '料理を考えられませんでした。管理する人に、AIの設定を頼んでください。',
+            default => '料理を考えられませんでした。',
+        });
     }
 }

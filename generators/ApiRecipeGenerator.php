@@ -22,7 +22,14 @@ class ApiRecipeGenerator implements RecipeGenerator {
     /** @var int 時間切れを表すcurlの番号 */
     private const CURL_TIMEOUT = 28;
 
-    /** @var array 答えの形。細かい決まりは、受け取ったあとに検査で確かめる */
+    /** @var array 避ける言葉の案の、答えの形 */
+    private const WORDS_SCHEMA = [
+        'type' => 'object',
+        'properties' => ['words' => ['type' => 'array', 'items' => ['type' => 'string']]],
+        'required' => ['words'],
+    ];
+
+    /** @var array レシピの案の、答えの形。細かい決まりは、受け取ったあとに検査で確かめる */
     private const SCHEMA = [
         'type' => 'object',
         'properties' => ['recipes' => ['type' => 'array', 'items' => [
@@ -79,8 +86,31 @@ class ApiRecipeGenerator implements RecipeGenerator {
      * @throws GeneratorException 答えを受け取れなかったとき
      */
     public function generate(RecipeConditions $conditions, array $rejections): string {
+        return $this->ask(RecipePrompt::text($conditions, $rejections), self::SCHEMA);
+    }
+
+    /**
+     * AIに避ける言葉の案を出させる。
+     *
+     * @param string $name 避けたい食材の名前
+     * @return string 答えの文字。途中で止められたときは空
+     * @throws GeneratorException 答えを受け取れなかったとき
+     */
+    public function suggestWords(string $name): string {
+        return $this->ask(RecipePrompt::wordsText($name), self::WORDS_SCHEMA);
+    }
+
+    /**
+     * 依頼を送り、答えの文字と使用量を取り出す。
+     *
+     * @param string $text 依頼文
+     * @param array $schema 答えの形
+     * @return string 答えの文字。途中で止められたときは空
+     * @throws GeneratorException 答えを受け取れなかったとき
+     */
+    private function ask(string $text, array $schema): string {
         $this->usage = null;
-        $data = json_decode((string)$this->send(RecipePrompt::text($conditions, $rejections))->getBody(), true);
+        $data = json_decode((string)$this->send($text, $schema)->getBody(), true);
 
         $usage = $data['usageMetadata'] ?? [];
         if (isset($usage['promptTokenCount'])) {
@@ -111,10 +141,11 @@ class ApiRecipeGenerator implements RecipeGenerator {
      * 依頼を送る。失敗したら、理由の種類に分ける。
      *
      * @param string $text 依頼文
+     * @param array $schema 答えの形
      * @return ResponseInterface 成功した返事
      * @throws GeneratorException 答えを受け取れなかったとき
      */
-    private function send(string $text): ResponseInterface {
+    private function send(string $text, array $schema): ResponseInterface {
         try {
             $response = $this->client->request('POST', sprintf(self::URL, rawurlencode($this->model)), [
                 // キーはURLに付けない。通信の記録に残りやすいため
@@ -123,7 +154,7 @@ class ApiRecipeGenerator implements RecipeGenerator {
                     'contents' => [['role' => 'user', 'parts' => [['text' => $text]]]],
                     'generationConfig' => [
                         'responseMimeType' => 'application/json',
-                        'responseJsonSchema' => self::SCHEMA,
+                        'responseJsonSchema' => $schema,
                         'thinkingConfig' => ['thinkingLevel' => 'LOW'],
                     ],
                 ],

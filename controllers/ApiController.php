@@ -12,6 +12,18 @@ use app\aura\utils\Session;
  * JSONとエラーを、docs/design.md 6章の形で返す。
  */
 abstract class ApiController extends Controller {
+    /** @var array<string, array{int, string}> AIに頼んで失敗したときの、種類ごとのステータス */
+    private const AI_FAILURES = [
+        'NO_RECIPE' => [422, 'Unprocessable Content'],
+        'LIMIT' => [429, 'Too Many Requests'],
+        'NETWORK' => [502, 'Bad Gateway'],
+        'REFUSED' => [502, 'Bad Gateway'],
+        'UNREADABLE' => [502, 'Bad Gateway'],
+        'AI_UNAVAILABLE' => [503, 'Service Unavailable'],
+        'BUSY' => [503, 'Service Unavailable'],
+        'TIMEOUT' => [504, 'Gateway Timeout'],
+    ];
+
     /**
      * @param Session $session 受け取ることでセッションが始まる（CSRFトークンに使う）
      */
@@ -126,6 +138,18 @@ abstract class ApiController extends Controller {
      */
     protected function releaseSession(): void {
         session_write_close();
+    }
+
+    /**
+     * AIに頼んで失敗したことを、理由を付けて返す。
+     *
+     * @param array{failure: string, reasons: string[]} $result Serviceの結果
+     * @param string $message 画面に出す文言
+     * @return void
+     */
+    protected function aiFailure(array $result, string $message): void {
+        [$status, $text] = self::AI_FAILURES[$result['failure']];
+        $this->error($status, $text, $result['failure'], $message, ['reasons' => $result['reasons']]);
     }
 
     /**

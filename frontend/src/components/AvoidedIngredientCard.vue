@@ -14,6 +14,7 @@ import { splitNames } from '../names'
 import { useTask } from '../task'
 import NameChips from './NameChips.vue'
 import QuestionForm from './QuestionForm.vue'
+import WordSuggestion from './WordSuggestion.vue'
 
 const props = defineProps<{
   item: AvoidedIngredient
@@ -81,6 +82,7 @@ function removeItem() {
       />
       <button type="submit" :disabled="busy">追加</button>
     </form>
+    <WordSuggestion :id="item.id" :name="item.name" @saved="emit('changed')" />
     <div v-if="okWords.length" class="ok">
       使える言葉
       <NameChips :names="namesOf(okWords)" :disabled="busy" @remove="remove" />

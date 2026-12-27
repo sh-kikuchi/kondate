@@ -32,4 +32,9 @@ export const addNgWords = (id: number, words: string[]) =>
     words: words.map((word) => ({ word, verdict: 'ng' })),
   })
 
+/** 避ける言葉の案をAIに出してもらう。登録はされない。 */
+export async function suggestWords(id: number): Promise<string[]> {
+  return (await api<{ words: string[] }>('POST', 'avoided_words/suggest', { id })).words
+}
+
 export const removeWord = (id: number) => api('DELETE', 'avoided_words', { id })

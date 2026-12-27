@@ -1,4 +1,5 @@
 import { ref } from 'vue'
+import { ApiError } from './api/client'
 
 /** 通信などの処理の、「実行中か」と「失敗した理由」をまとめて扱う。 */
 export function useTask(initiallyBusy = false) {
@@ -13,7 +14,7 @@ export function useTask(initiallyBusy = false) {
       await work()
       return true
     } catch (e) {
-      error.value = (e as Error).message
+      error.value = [(e as Error).message, ...(e instanceof ApiError ? e.reasons : [])].join('')
       return false
     } finally {
       busy.value = false
