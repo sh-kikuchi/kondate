@@ -118,6 +118,17 @@ abstract class ApiController extends Controller {
     }
 
     /**
+     * セッションを保存して手放す。時間のかかる処理の前に呼ぶ。
+     *
+     * 持ったままだと、終わるまで同じ人のほかの操作が待たされるため。
+     *
+     * @return void
+     */
+    protected function releaseSession(): void {
+        session_write_close();
+    }
+
+    /**
      * エラーを決まった形で返す。
      *
      * @param int $status HTTPステータスコード

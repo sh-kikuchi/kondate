@@ -20,7 +20,7 @@ use app\generators\RecipeGenerator;
  */
 class RecipeSuggestionService {
     /** @var int 考える役を呼ぶ回数の上限（最初の1回と、作り直し2回） */
-    private const MAX_ATTEMPTS = 3;
+    public const MAX_ATTEMPTS = 3;
 
     /** @var int 返す案の数の上限 */
     private const MAX_SUGGESTIONS = 3;
@@ -32,31 +32,35 @@ class RecipeSuggestionService {
      *
      * @param RecipeGenerator $generator 考える役
      * @param RecipeConditions $conditions 条件
-     * @return array{suggestions: array<int, array{recipe: array, check: CheckResult}>, failure: ?string, reasons: string[], calls: string[]}
+     * @param int $maxAttempts 考える役を呼ぶ回数の上限。1日の上限が近いときに減らす
+     * @return array{suggestions: array<int, array{recipe: array, check: CheckResult}>, failure: ?string, reasons: string[], calls: string[], usages: array}
      *     検査を通った案、案がないときの種類（NO_RECIPE、TIMEOUT、NETWORK）と理由、
-     *     考える役を呼んだ1回ごとの結果（ok、rejected：検査で全部落ちた、unreadable：読めない、timeout、network）
+     *     考える役を呼んだ1回ごとの結果（ok、rejected：検査で全部落ちた、unreadable：読めない、timeout、network）、
+     *     1回ごとの使用量（分からなければnull）
      */
-    public function suggest(RecipeGenerator $generator, RecipeConditions $conditions): array {
+    public function suggest(RecipeGenerator $generator, RecipeConditions $conditions, int $maxAttempts = self::MAX_ATTEMPTS): array {
         $runner = $this->runner($conditions);
         $rejections = [];
         $reasons = [];
         $calls = [];
+        $usages = [];
 
-        for ($attempt = 1; $attempt <= self::MAX_ATTEMPTS; $attempt++) {
+        for ($attempt = 1; $attempt <= $maxAttempts; $attempt++) {
             try {
                 $recipes = $this->parse($generator->generate($conditions, $rejections));
             } catch (GeneratorException $e) {
-                return $this->result([], $e->failure, [$e->getMessage()], [...$calls, strtolower($e->failure)]);
+                return $this->result([], $e->failure, [$e->getMessage()], [...$calls, strtolower($e->failure)], [...$usages, null]);
             }
+            $usages[] = $generator->lastUsage();
 
             [$suggestions, $rejections, $reasons] = $this->check($runner, $recipes);
             if ($suggestions !== []) {
-                return $this->result(array_slice($suggestions, 0, self::MAX_SUGGESTIONS), null, [], [...$calls, 'ok']);
+                return $this->result(array_slice($suggestions, 0, self::MAX_SUGGESTIONS), null, [], [...$calls, 'ok'], $usages);
             }
             $calls[] = $recipes === [] ? 'unreadable' : 'rejected';
         }
 
-        return $this->result([], 'NO_RECIPE', $reasons, $calls);
+        return $this->result([], 'NO_RECIPE', $reasons, $calls, $usages);
     }
 
     /**
@@ -148,9 +152,10 @@ class RecipeSuggestionService {
      * @param string|null $failure 案がないときの種類
      * @param string[] $reasons 画面に出す理由
      * @param string[] $calls 考える役を呼んだ1回ごとの結果
+     * @param array $usages 1回ごとの使用量
      * @return array 結果
      */
-    private function result(array $suggestions, ?string $failure, array $reasons, array $calls): array {
-        return ['suggestions' => $suggestions, 'failure' => $failure, 'reasons' => $reasons, 'calls' => $calls];
+    private function result(array $suggestions, ?string $failure, array $reasons, array $calls, array $usages): array {
+        return ['suggestions' => $suggestions, 'failure' => $failure, 'reasons' => $reasons, 'calls' => $calls, 'usages' => $usages];
     }
 }

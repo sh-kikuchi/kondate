@@ -3,6 +3,7 @@
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use app\generators\FakeRecipeGenerator;
+use app\generators\GeneratorException;
 use app\generators\RecipeConditions;
 use app\generators\RecipeGenerator;
 use app\services\RecipeSuggestionService;
@@ -200,6 +201,30 @@ class RecipeSuggestionServiceTest extends TestCase
 
         $this->assertSame('NETWORK', $result['failure']);
         $this->assertCount(2, $result['calls']);
+    }
+
+    public function test_calls_stop_at_the_given_number(): void
+    {
+        $result = (new RecipeSuggestionService())
+            ->suggest(new FakeRecipeGenerator(['broken_json', 'broken_json', 'correct']), $this->conditions(), 2);
+
+        $this->assertSame('NO_RECIPE', $result['failure']);
+        $this->assertCount(2, $result['calls']);
+    }
+
+    public function test_each_call_reports_its_tokens_unless_it_failed(): void
+    {
+        $answers = ['', null];
+        $generator = $this->createStub(RecipeGenerator::class);
+        $generator->method('generate')->willReturnCallback(function () use (&$answers) {
+            return array_shift($answers) ?? throw GeneratorException::timeout();
+        });
+        $generator->method('lastUsage')->willReturn(['input' => 10, 'output' => 20]);
+
+        $result = (new RecipeSuggestionService())->suggest($generator, $this->conditions());
+
+        $this->assertSame(['unreadable', 'timeout'], $result['calls']);
+        $this->assertSame([['input' => 10, 'output' => 20], null], $result['usages']);
     }
 
     public function test_each_call_is_reported_with_its_result(): void

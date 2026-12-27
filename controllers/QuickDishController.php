@@ -13,6 +13,7 @@ class QuickDishController extends ApiController {
     /** @var array<string, array{int, string, string}> 案がないときの、ステータスと画面に出す文言 */
     private const FAILURES = [
         'NO_RECIPE' => [422, 'Unprocessable Content', '条件に合う料理を作れませんでした。食材か難易度を変えて、もう一度試してください。'],
+        'LIMIT' => [429, 'Too Many Requests', '今日はもう、料理を考えられません。'],
         'NETWORK' => [502, 'Bad Gateway', '料理を考えられませんでした。'],
         'AI_UNAVAILABLE' => [503, 'Service Unavailable', '料理を考えられませんでした。管理する人に、AIの設定を頼んでください。'],
         'TIMEOUT' => [504, 'Gateway Timeout', '料理を考えられませんでした。'],
@@ -37,7 +38,9 @@ class QuickDishController extends ApiController {
             return;
         }
 
-        $result = $this->service->suggest($this->userId(), $request->trimmedNames(), $request->difficulty);
+        $userId = $this->userId();
+        $this->releaseSession();
+        $result = $this->service->suggest($userId, $request->trimmedNames(), $request->difficulty);
 
         if ($result['failure'] === null) {
             $this->json(['recipes' => $result['recipes']]);

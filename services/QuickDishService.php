@@ -8,7 +8,6 @@ use app\checks\CheckResult;
 use app\generators\RecipeConditions;
 use app\generators\RecipeGeneratorFactory;
 use app\repositories\IngredientRepository;
-use app\repositories\LlmLogRepository;
 use app\repositories\RecipeRepository;
 
 /**
@@ -21,7 +20,7 @@ class QuickDishService extends Service {
      * @param AvoidedIngredientService $avoided 避けたい食材の処理
      * @param IngredientRepository $ingredients 常備品のDB操作
      * @param RecipeRepository $recipes レシピのDB操作
-     * @param LlmLogRepository $logs AIを呼んだ記録のDB操作
+     * @param AiCallService $calls AIを呼ぶ回数を抑え、記録する処理
      */
     public function __construct(
         private RecipeGeneratorFactory $generators,
@@ -29,7 +28,7 @@ class QuickDishService extends Service {
         private AvoidedIngredientService $avoided,
         private IngredientRepository $ingredients,
         private RecipeRepository $recipes,
-        private LlmLogRepository $logs
+        private AiCallService $calls
     ) {
         parent::__construct();
     }
@@ -41,7 +40,7 @@ class QuickDishService extends Service {
      * @param string[] $onHand 手元の食材の名前
      * @param string $difficulty 難易度（simple：シンプル、normal：ふつう）
      * @return array{recipes: array, failure: ?string, reasons: string[]}
-     *     保存した案の要約、案がないときの種類（AI_UNAVAILABLE、NO_RECIPE、TIMEOUT、NETWORK）と理由
+     *     保存した案の要約、案がないときの種類（AI_UNAVAILABLE、LIMIT、NO_RECIPE、TIMEOUT、NETWORK）と理由
      * @throws Throwable 保存に失敗したとき
      */
     public function suggest(int $userId, array $onHand, string $difficulty): array {
@@ -50,15 +49,27 @@ class QuickDishService extends Service {
             return ['recipes' => [], 'failure' => 'AI_UNAVAILABLE', 'reasons' => ['AIは未設定です。']];
         }
 
+        ['ids' => $ids, 'reason' => $limitReason] = $this->calls->reserve(
+            $userId, 'quick_dish', $generator->provider(), RecipeSuggestionService::MAX_ATTEMPTS
+        );
+        if ($ids === []) {
+            return ['recipes' => [], 'failure' => 'LIMIT', 'reasons' => [$limitReason]];
+        }
+
         $avoided = $this->avoided->list($userId);
         $result = $this->suggestions->suggest($generator, new RecipeConditions(
             $onHand,
             $this->ingredients->stapleNames($userId),
             $difficulty,
             $avoided
-        ));
+        ), count($ids));
         // 案の保存に失敗しても、AIを呼んだ回数は残す
-        $this->logs->addCalls($userId, 'quick_dish', $generator->provider(), $result['calls']);
+        $this->calls->finish($ids, $result['calls'], $result['usages']);
+
+        // 上限のせいで作り直せなかったときは、条件を変えても無駄なので、上限の理由を先に出す
+        if ($result['failure'] === 'NO_RECIPE' && $limitReason !== null) {
+            return ['recipes' => [], 'failure' => 'LIMIT', 'reasons' => [$limitReason, ...$result['reasons']]];
+        }
 
         return [
             'recipes' => $this->save($userId, $difficulty, $result['suggestions'], AvoidedIngredientService::hasAllergy($avoided)),

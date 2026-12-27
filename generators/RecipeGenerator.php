@@ -24,4 +24,11 @@ interface RecipeGenerator {
      * @throws GeneratorException 時間がかかりすぎたか、通信できなかったとき
      */
     public function generate(RecipeConditions $conditions, array $rejections): string;
+
+    /**
+     * 最後に受け取った答えの使用量（トークン数）を返す。
+     *
+     * @return array{input: int, output: int}|null 分からなければnull
+     */
+    public function lastUsage(): ?array;
 }

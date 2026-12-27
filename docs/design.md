@@ -78,7 +78,8 @@ erDiagram
 | `SavedRecipeGenerator` | AIなしのとき。保存したレシピから選ぶ |
 | `FakeRecipeGenerator` | 開発と自動テスト。決まった答えを返す |
 
-- `RecipeGeneratorFactory` が、設定と1日の上限を見て選ぶ
+- `RecipeGeneratorFactory` が、設定を見て選ぶ
+- **1日の上限**：`AiCallService` が、呼ぶ前に `llm_logs` へ枠を取り、使わなかった分を返す。上限はAIごとに数え、DBの時計で0時に戻る。回数は `AI_DAILY_LIMIT_PER_USER` と `AI_DAILY_LIMIT_TOTAL` で変える
 - `FakeRecipeGenerator` は、`.env` に `AI_PROVIDER=fake` と書いたときだけ使う。返す答えは `AI_FAKE_ANSWERS` で選ぶ
 - 考える役の答えは、必ず `RecipeSuggestionService` で検査に通す。1件も残らなければ、理由を添えて2回まで作り直す
 - 時間超過と通信エラーでは作り直さず、すぐに理由を出す。何倍も待たせないため
@@ -166,6 +167,7 @@ GhostPHPのルーターは `/menus/3` のような可変のパスと、ハイフ
 | 種類 | ステータス |
 |---|---|
 | `NO_RECIPE`（作り直しても検査を通らない） | 422 |
+| `LIMIT`（1日の上限に達した。作り直しの途中も含む） | 429 |
 | `NETWORK`、`TIMEOUT` | 502、504 |
 | `AI_UNAVAILABLE` | 503 |
 

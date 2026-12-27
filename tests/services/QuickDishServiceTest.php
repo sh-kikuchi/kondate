@@ -8,6 +8,7 @@ use app\repositories\AvoidedWordRepository;
 use app\repositories\IngredientRepository;
 use app\repositories\LlmLogRepository;
 use app\repositories\RecipeRepository;
+use app\services\AiCallService;
 use app\services\AvoidedIngredientService;
 use app\services\QuickDishService;
 use app\services\RecipeSuggestionService;
@@ -25,6 +26,7 @@ class QuickDishServiceTest extends DatabaseTestCase
         parent::setUp();
         $this->env = $_ENV;
         $_ENV['AI_PROVIDER'] = 'fake';
+        unset($_ENV['AI_DAILY_LIMIT_PER_USER'], $_ENV['AI_DAILY_LIMIT_TOTAL']);
         $this->userId = $this->insertUser('hanako');
         $this->avoided = new AvoidedIngredientService(new AvoidedIngredientRepository(), new AvoidedWordRepository());
     }
@@ -51,7 +53,7 @@ class QuickDishServiceTest extends DatabaseTestCase
             $this->avoided,
             new IngredientRepository(),
             new RecipeRepository(),
-            new LlmLogRepository()
+            new AiCallService(new LlmLogRepository())
         ))->suggest($this->userId, $onHand, 'simple');
     }
 
@@ -130,7 +132,7 @@ class QuickDishServiceTest extends DatabaseTestCase
         $suggestions = $this->createStub(RecipeSuggestionService::class);
         $suggestions->method('suggest')->willReturnCallback(function ($generator, $conditions) use (&$seen) {
             $seen = $conditions->staples;
-            return ['suggestions' => [], 'failure' => 'NO_RECIPE', 'reasons' => ['理由'], 'calls' => []];
+            return ['suggestions' => [], 'failure' => 'NO_RECIPE', 'reasons' => ['理由'], 'calls' => [], 'usages' => []];
         });
         $this->insert('ingredients', ['user_id' => $this->userId, 'name' => '醤油', 'is_staple' => 1]);
         $this->insert('ingredients', ['user_id' => $this->userId, 'name' => '玉ねぎ', 'is_staple' => 0]);
@@ -181,6 +183,61 @@ class QuickDishServiceTest extends DatabaseTestCase
         $this->assertSame(['unreadable', 'rejected', 'rejected'], $this->logs());
     }
 
+    public function test_F8_7_at_the_limit_the_ai_is_not_called(): void
+    {
+        $_ENV['AI_DAILY_LIMIT_PER_USER'] = '1';
+        $this->suggest();
+        $generator = $this->createMock(RecipeGenerator::class);
+        $generator->method('provider')->willReturn('fake');
+        $generator->expects($this->never())->method('generate');
+        $generators = $this->createStub(RecipeGeneratorFactory::class);
+        $generators->method('create')->willReturn($generator);
+
+        $result = $this->suggest(['豚こま'], null, $generators);
+
+        $this->assertSame('LIMIT', $result['failure']);
+        $this->assertStringContainsString('1人1日1回', $result['reasons'][0]);
+        $this->assertSame([], $result['recipes']);
+        $this->assertSame(['ok'], $this->logs());
+    }
+
+    public function test_F8_7_retries_stop_at_the_limit(): void
+    {
+        $_ENV['AI_DAILY_LIMIT_PER_USER'] = '2';
+        $_ENV['AI_FAKE_ANSWERS'] = 'avoided';
+
+        $result = $this->suggest();
+
+        $this->assertSame('LIMIT', $result['failure']);
+        $this->assertStringContainsString('1人1日2回', $result['reasons'][0]);
+        $this->assertSame(['rejected', 'rejected'], $this->logs());
+    }
+
+    public function test_the_last_call_of_the_day_still_shows_recipes(): void
+    {
+        $_ENV['AI_DAILY_LIMIT_PER_USER'] = '1';
+
+        $result = $this->suggest();
+
+        $this->assertNull($result['failure']);
+        $this->assertCount(3, $result['recipes']);
+    }
+
+    public function test_used_tokens_are_recorded(): void
+    {
+        $generator = $this->createStub(RecipeGenerator::class);
+        $generator->method('provider')->willReturn('gemini');
+        $generator->method('generate')->willReturn('');
+        $generator->method('lastUsage')->willReturn(['input' => 1200, 'output' => 800]);
+        $generators = $this->createStub(RecipeGeneratorFactory::class);
+        $generators->method('create')->willReturn($generator);
+
+        $this->suggest(['豚こま'], null, $generators);
+
+        $rows = self::$pdo->query('SELECT input_tokens, output_tokens FROM llm_logs')->fetchAll();
+        $this->assertEquals(array_fill(0, 3, ['input_tokens' => 1200, 'output_tokens' => 800]), $rows);
+    }
+
     public function test_errors_are_logged_too(): void
     {
         foreach (['timeout' => 'TIMEOUT', 'network' => 'NETWORK'] as $answer => $failure) {
@@ -214,7 +271,7 @@ class QuickDishServiceTest extends DatabaseTestCase
                 ['recipe' => $recipe, 'check' => CheckResult::ok()],
                 ['recipe' => [...$recipe, 'steps' => [null]], 'check' => CheckResult::ok()],
             ],
-            'failure' => null, 'reasons' => [], 'calls' => ['ok'],
+            'failure' => null, 'reasons' => [], 'calls' => ['ok'], 'usages' => [null],
         ]);
 
         try {

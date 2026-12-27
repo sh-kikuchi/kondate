@@ -50,7 +50,7 @@ class QuickDishControllerTest extends TestCase
 
     public function test_each_failure_has_its_own_status_and_reasons(): void
     {
-        foreach (['NO_RECIPE' => 422, 'NETWORK' => 502, 'AI_UNAVAILABLE' => 503, 'TIMEOUT' => 504] as $code => $expected) {
+        foreach (['NO_RECIPE' => 422, 'LIMIT' => 429, 'NETWORK' => 502, 'AI_UNAVAILABLE' => 503, 'TIMEOUT' => 504] as $code => $expected) {
             [$status, $body] = $this->call(['recipes' => [], 'failure' => $code, 'reasons' => ['こういう理由です。']]);
 
             $this->assertSame($expected, $status);
@@ -58,6 +58,27 @@ class QuickDishControllerTest extends TestCase
             $this->assertNotSame('', $body['error']['message']);
             $this->assertSame(['こういう理由です。'], $body['error']['reasons']);
         }
+    }
+
+    public function test_the_session_is_released_while_the_ai_thinks(): void
+    {
+        $status = null;
+        $service = $this->createStub(QuickDishService::class);
+        $service->method('suggest')->willReturnCallback(function () use (&$status) {
+            $status = session_status();
+            return ['recipes' => [], 'failure' => null, 'reasons' => []];
+        });
+        $controller = new QuickDishController(new Session(), $service);
+        $_SESSION['csrf_token']['api'] = 'token';
+        $_SESSION['user'] = ['id' => 7, 'display_name' => 'はなこ'];
+        $_POST['csrf_token'] = 'token';
+        $request = new QuickDishRequest();
+        $request->fill(['on_hand_ingredients' => ['卵'], 'difficulty' => 'simple']);
+
+        $controller->create($request);
+        ob_get_clean();
+
+        $this->assertSame(PHP_SESSION_NONE, $status);
     }
 
     public function test_F9_1_needs_login_and_the_token(): void

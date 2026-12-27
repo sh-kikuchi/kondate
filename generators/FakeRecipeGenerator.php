@@ -53,6 +53,15 @@ class FakeRecipeGenerator implements RecipeGenerator {
     }
 
     /**
+     * 外部と通信しないので、使用量はない。
+     *
+     * @return null いつもnull
+     */
+    public function lastUsage(): ?array {
+        return null;
+    }
+
+    /**
      * 食材をすべて使う案を3つ作る。何を入力しても検査を通るよう、必ず加熱する。
      *
      * @param string[] $names 食材の名前
