@@ -129,17 +129,13 @@ abstract class DatabaseTestCase extends TestCase
      */
     private static function runCommand(string $class): string
     {
-        require_once __DIR__ . "/../aura/utils/commands/{$class}.php";
-
-        $previous = getcwd();
-        chdir(dirname(__DIR__));
+        $class = "ghostphp\\aura\\utils\\commands\\{$class}";
         ob_start();
         try {
             (new $class())->run();
             return (string)ob_get_contents();
         } finally {
             ob_end_clean();
-            chdir($previous);
         }
     }
 

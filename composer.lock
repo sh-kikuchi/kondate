@@ -4,8 +4,64 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "956de80cc32a241b7945ec57b26762cc",
+    "content-hash": "29a9c79120581df53964b8fe35c2b2db",
     "packages": [
+        {
+            "name": "ghostphp/aura",
+            "version": "v4.8.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/sh-kikuchi/ghostphp-aura.git",
+                "reference": "ce16ce0e929a609b226635310d8772c24e577e69"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/sh-kikuchi/ghostphp-aura/zipball/ce16ce0e929a609b226635310d8772c24e577e69",
+                "reference": "ce16ce0e929a609b226635310d8772c24e577e69",
+                "shasum": ""
+            },
+            "require": {
+                "ext-fileinfo": "*",
+                "ext-mbstring": "*",
+                "ext-pdo": "*",
+                "php": "^8.4",
+                "phpmailer/phpmailer": "^7.0"
+            },
+            "type": "library",
+            "autoload": {
+                "files": [
+                    "src/utils/functions/csrf.php",
+                    "src/utils/functions/date.php",
+                    "src/utils/functions/htmlspecialchars.php",
+                    "src/utils/functions/pagination.php",
+                    "src/utils/functions/route.php"
+                ],
+                "psr-4": {
+                    "ghostphp\\aura\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Re:vue",
+                    "homepage": "https://sh-revue.net/"
+                }
+            ],
+            "description": "The core of GhostPHP, a lightweight PHP framework.",
+            "homepage": "https://github.com/sh-kikuchi/ghostphp-aura",
+            "keywords": [
+                "framework",
+                "ghostphp"
+            ],
+            "support": {
+                "issues": "https://github.com/sh-kikuchi/ghostphp-aura/issues",
+                "source": "https://github.com/sh-kikuchi/ghostphp-aura/tree/v4.8.0"
+            },
+            "time": "2026-12-27T03:33:53+00:00"
+        },
         {
             "name": "graham-campbell/result-type",
             "version": "v1.1.4",
