@@ -3,7 +3,7 @@
 require_once __DIR__ . '/vendor/autoload.php';
 require_once __DIR__ . '/bootstrap.php';
 
-use app\aura\App;
+use ghostphp\aura\App;
 use app\controllers\AuthController;
 use app\controllers\AvoidedIngredientController;
 use app\controllers\AvoidedWordController;

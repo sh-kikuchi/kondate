@@ -2,7 +2,7 @@
 
 namespace app\controllers;
 
-use app\aura\utils\Session;
+use ghostphp\aura\utils\Session;
 use app\requests\AvoidedWordRequest;
 use app\requests\IdRequest;
 use app\services\AvoidedIngredientService;

@@ -2,7 +2,7 @@
 
 namespace app\repositories;
 
-use app\aura\Repository;
+use ghostphp\aura\Repository;
 
 /**
  * 避けたい食材（avoided_ingredients）を読み書きする。

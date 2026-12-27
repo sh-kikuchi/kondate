@@ -2,8 +2,8 @@
 
 namespace app\requests;
 
-use app\aura\https\Request;
-use app\aura\https\Validator;
+use ghostphp\aura\https\Request;
+use ghostphp\aura\https\Validator;
 
 /**
  * 「使える」「避ける」の言葉を保存するときの入力。

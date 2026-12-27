@@ -3,8 +3,8 @@
 use PHPUnit\Framework\Attributes\PreserveGlobalState;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use PHPUnit\Framework\TestCase;
-use app\aura\https\Request;
-use app\aura\utils\Session;
+use ghostphp\aura\https\Request;
+use ghostphp\aura\utils\Session;
 use app\controllers\AvoidedIngredientController;
 use app\controllers\AvoidedWordController;
 use app\requests\AvoidedIngredientRequest;

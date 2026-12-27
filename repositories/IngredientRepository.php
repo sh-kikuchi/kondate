@@ -2,7 +2,7 @@
 
 namespace app\repositories;
 
-use app\aura\Repository;
+use ghostphp\aura\Repository;
 
 /**
  * 常備品と値段の一覧（ingredients）を読み書きする。

@@ -2,7 +2,7 @@
 
 namespace app\repositories;
 
-use app\aura\Repository;
+use ghostphp\aura\Repository;
 
 /**
  * 使う人（users）を読み書きする。

@@ -1,12 +1,9 @@
 <?php
 
-use app\aura\AutoloadManager;
-use app\aura\Template;
-use app\aura\https\Redirect;
+use ghostphp\aura\AutoloadManager;
+use ghostphp\aura\Template;
+use ghostphp\aura\https\Redirect;
 use ghostphp\aura\Path;
-
-// 古い名前（app\aura\...）でも使えるようにする
-require_once __DIR__ . '/vendor/ghostphp/aura/compat.php';
 
 /**
  * Application Bootstrap

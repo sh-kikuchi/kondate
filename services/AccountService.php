@@ -5,7 +5,7 @@ namespace app\services;
 use InvalidArgumentException;
 use Random\Randomizer;
 use Throwable;
-use app\aura\Service;
+use ghostphp\aura\Service;
 use app\repositories\IngredientRepository;
 use app\repositories\UserRepository;
 

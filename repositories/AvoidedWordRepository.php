@@ -2,8 +2,8 @@
 
 namespace app\repositories;
 
-use app\aura\Repository;
-use app\aura\database\QueryBuilder;
+use ghostphp\aura\Repository;
+use ghostphp\aura\database\QueryBuilder;
 
 /**
  * 避けたい食材ごとの言葉（avoided_words）を読み書きする。

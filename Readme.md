@@ -84,14 +84,14 @@ cd frontend && npm run test && npm run type-check && npm run build
 
 ## GhostPHPの更新を取り込む
 
+GhostPHPの本体は、Composerの部品（[ghostphp/aura](https://packagist.org/packages/ghostphp/aura)）として入れています。
+
 ```bash
-git remote add -t v4.x ghostphp https://github.com/sh-kikuchi/GhostPHP.git   # 初回だけ
-git remote set-url --push ghostphp no_push                                   # 初回だけ
-git fetch ghostphp
-git merge ghostphp/v4.x
+composer update ghostphp/aura --dry-run   # どの版になるかを見る
+composer update ghostphp/aura
 ```
 
-kondateではGhostPHPの見本（User・Postなど）を消しています。本体側で見本が変わると衝突するので、消したままにします（`git rm <ファイル>`）。
+更新したら、確認コマンドを通してから `composer.lock` をコミットします。`vendor/` の中は直しません。直すときは、GhostPHPのリポジトリで直して新しい版を出します。
 
 ## ライセンス
 

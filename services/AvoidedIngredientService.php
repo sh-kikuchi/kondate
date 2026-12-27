@@ -3,7 +3,7 @@
 namespace app\services;
 
 use Throwable;
-use app\aura\Service;
+use ghostphp\aura\Service;
 use app\repositories\AvoidedIngredientRepository;
 use app\repositories\AvoidedWordRepository;
 

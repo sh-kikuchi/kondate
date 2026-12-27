@@ -2,7 +2,7 @@
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use app\aura\https\Request;
+use ghostphp\aura\https\Request;
 use app\requests\AvoidedIngredientRequest;
 use app\requests\AvoidedWordRequest;
 use app\requests\IdRequest;

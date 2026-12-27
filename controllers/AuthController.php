@@ -2,7 +2,7 @@
 
 namespace app\controllers;
 
-use app\aura\utils\Session;
+use ghostphp\aura\utils\Session;
 use app\requests\LoginRequest;
 use app\requests\PasswordRequest;
 use app\services\AuthService;

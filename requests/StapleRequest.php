@@ -2,8 +2,8 @@
 
 namespace app\requests;
 
-use app\aura\https\Request;
-use app\aura\https\Validator;
+use ghostphp\aura\https\Request;
+use ghostphp\aura\https\Validator;
 
 /**
  * 常備品を足すとき、外すときの入力。

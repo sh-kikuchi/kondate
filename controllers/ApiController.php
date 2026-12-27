@@ -2,9 +2,9 @@
 
 namespace app\controllers;
 
-use app\aura\Controller;
-use app\aura\https\Response;
-use app\aura\utils\Session;
+use ghostphp\aura\Controller;
+use ghostphp\aura\https\Response;
+use ghostphp\aura\utils\Session;
 
 /**
  * JSON APIのコントローラの共通部分。

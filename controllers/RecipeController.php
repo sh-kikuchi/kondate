@@ -2,7 +2,7 @@
 
 namespace app\controllers;
 
-use app\aura\utils\Session;
+use ghostphp\aura\utils\Session;
 use app\services\RecipeService;
 
 /**

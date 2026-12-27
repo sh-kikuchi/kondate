@@ -3,7 +3,7 @@
 namespace app\repositories;
 
 use RuntimeException;
-use app\aura\Repository;
+use ghostphp\aura\Repository;
 
 /**
  * AIを呼んだ記録（llm_logs）を読み書きする。

@@ -5,7 +5,7 @@ namespace app\tests;
 use PDO;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
-use app\aura\database\DataBaseConnect;
+use ghostphp\aura\database\DataBaseConnect;
 
 /**
  * DBを使うテストの共通部分。

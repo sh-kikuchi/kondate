@@ -1,6 +1,6 @@
 <?php
 
-use app\aura\database\DataBaseConnect;
+use ghostphp\aura\database\DataBaseConnect;
 use app\repositories\IngredientRepository;
 
 /**

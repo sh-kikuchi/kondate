@@ -7,7 +7,7 @@ use app\generators\RecipeGeneratorFactory;
 /**
  * AIが使えるかを調べる。
  *
- * app\aura\Service は継承しない。継承すると組み立てるときにDBへつなぎ、
+ * ghostphp\aura\Service は継承しない。継承すると組み立てるときにDBへつなぎ、
  * DBが止まっていると状態も返せなくなるため。
  */
 class StatusService {

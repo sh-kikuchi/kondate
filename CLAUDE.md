@@ -35,7 +35,7 @@ GhostPHP（JSON API）と、Vue 3 + Revuekitz（画面）で作る。
 - 避けたい食材の判定をAIに任せる
 - 自動テストから外部のAPIを呼ぶ
 - APIキーをコード、ログ、画面、コミットに含める。`.env` の中身を表示する
-- 承認なしで、依存パッケージを足す、`aura/` を変える、テーブルを作り直す
+- 承認なしで、依存パッケージを足す・更新する、`vendor/` の中を変える、テーブルを作り直す
 - `glossary.md` の「使わない言葉」を、コードや画面に使う
 
 ## PHPの書き方
@@ -43,7 +43,7 @@ GhostPHP（JSON API）と、Vue 3 + Revuekitz（画面）で作る。
 - クラス、メソッド、プロパティ、定数に、日本語でPHPDocを書く
 - 1行目に何をするかを書き、`@param`・`@return`・`@throws` にも日本語で説明を付ける。理由があれば「なぜ」も書く
 - テストのメソッドは、名前で内容が分かればPHPDocを省いてよい
-- `aura/` のコメントは変えない
+- `ghost` はGhostPHPの見本のまま使う。コメントは英語のままにする
 
 ## 確認コマンド
 
@@ -56,7 +56,7 @@ cd frontend && npm run test && npm run type-check && npm run build
 
 | 場所 | 役割 |
 |---|---|
-| `aura/` | GhostPHP本体。原則として変えない |
+| `vendor/ghostphp/aura/` | GhostPHP本体。Composerで入れる。ここでは直さず、GhostPHPのリポジトリで直して新しい版を取り込む |
 | `controllers/` | 入力を受け、Serviceを呼び、`Response` で返す。判断は書かない |
 | `services/` | 使い道ごとの処理とトランザクション |
 | `repositories/` | DBの読み書き |
@@ -70,6 +70,7 @@ cd frontend && npm run test && npm run type-check && npm run build
 
 一般的なフレームワークと違う点だけを書く。
 
+- **本体の名前空間**：`ghostphp\aura\`（例：`use ghostphp\aura\Service;`）
 - **名前空間**：`app\` がリポジトリの直下を指す（`app\services\RecipeService` は `services/RecipeService.php`）
 - **ルート**：`index.php` に `$app->router->post('api/quick_dishes', [QuickDishController::class, 'create']);` の形で書く
 - **パス**：完全一致だけ。`/recipes/3` のような可変のパスと、ハイフンは使えない
@@ -77,7 +78,7 @@ cd frontend && npm run test && npm run type-check && npm run build
 - **JSONを返す**：`(new Response())->status(200, 'OK')->json($data)->send();` とし、アクションは何も返さない
 - **入力の検証**：アクションの引数に `Request` の子クラスを書くと、自動で検証される。失敗すると、JSONでは400と `{"errorMessages": [{"項目名": "文言"}]}` が返る
 - **Requestのプロパティ**：必ず初期値を付ける。付けないと、項目が送られなかったときに致命的なエラーになる
-- **CSRF**：`setToken('api')` で作り、JSONの `csrf_token` で受け取り、`checkToken('api')` で確かめる。セッションは `app\aura\utils\Session` を注入すると始まる
+- **CSRF**：`setToken('api')` で作り、JSONの `csrf_token` で受け取り、`checkToken('api')` で確かめる。セッションは `ghostphp\aura\utils\Session` を注入すると始まる
 - **トランザクション**：Serviceの `beginTransaction()`・`commit()`・`rollBack()` を使う。開始したServiceだけが確定できる
 - **DB**：Repositoryを継承し、`create()`・`findById()` など、または `$this->builder()->where(...)->get()` を使う。1つのクエリで使えるのは `where`・`whereIn`・`join`・`leftJoin`・`orderBy`・`limit` だけ。ORはない
 - **マイグレーション**：`migrations/migrate/03.RecipesTable.php` のように番号を付け、`getSql()` でSQLを返す。文字コードは `utf8mb4`。`php ghost migrate` で実行する

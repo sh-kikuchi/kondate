@@ -2,8 +2,8 @@
 
 namespace app\repositories;
 
-use app\aura\Repository;
-use app\aura\database\QueryBuilder;
+use ghostphp\aura\Repository;
+use ghostphp\aura\database\QueryBuilder;
 
 /**
  * レシピ（recipes）を、食材と手順も一緒に読み書きする。
