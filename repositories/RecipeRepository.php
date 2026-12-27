@@ -9,6 +9,9 @@ use app\aura\database\QueryBuilder;
  * レシピ（recipes）を、食材と手順も一緒に読み書きする。
  */
 class RecipeRepository extends Repository {
+    /** @var int 保存していない案を残す日数 */
+    private const DRAFT_DAYS = 30;
+
     /**
      * 使うテーブルを決める。
      */
@@ -45,6 +48,20 @@ class RecipeRepository extends Repository {
         ));
 
         return $id;
+    }
+
+    /**
+     * 使う人の、保存しないまま30日を過ぎた案を消す。食材と手順も、外部キーで一緒に消える。
+     *
+     * PHPとDBでは時計の時差が違うことがあるので、期限はDBの時計で計算する。
+     *
+     * @param int $userId 使う人のID
+     * @return void
+     */
+    public function deleteOldDrafts(int $userId): void {
+        $this->pdo->prepare(
+            'DELETE FROM recipes WHERE user_id = ? AND is_saved = 0 AND created_at < NOW() - INTERVAL ' . self::DRAFT_DAYS . ' DAY'
+        )->execute([$userId]);
     }
 
     /**

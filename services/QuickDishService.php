@@ -68,7 +68,7 @@ class QuickDishService extends Service {
     }
 
     /**
-     * 案をまとめて保存する。途中で失敗したら、1件も残さない。
+     * 案をまとめて保存し、古い案を片付ける。途中で失敗したら、どちらも取り消す。
      *
      * @param int $userId 使う人のID
      * @param string $difficulty 難易度
@@ -80,6 +80,7 @@ class QuickDishService extends Service {
     private function save(int $userId, string $difficulty, array $suggestions, bool $hasAllergy): array {
         $this->beginTransaction();
         try {
+            $this->recipes->deleteOldDrafts($userId);
             $saved = array_map(fn (array $suggestion) => $this->summary(
                 $this->recipes->createDraft($userId, $difficulty, $suggestion['recipe']),
                 $suggestion['recipe'],

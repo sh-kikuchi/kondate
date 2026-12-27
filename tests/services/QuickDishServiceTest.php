@@ -88,6 +88,28 @@ class QuickDishServiceTest extends DatabaseTestCase
         );
     }
 
+    public function test_drafts_older_than_30_days_are_deleted(): void
+    {
+        $other = $this->insertUser('taro');
+        $add = function (int $userId, string $age, int $isSaved = 0): int {
+            $id = $this->insert('recipes', ['user_id' => $userId, 'type' => 'ai', 'title' => '前の料理', 'is_saved' => $isSaved]);
+            $this->insert('recipe_ingredients', ['recipe_id' => $id, 'name' => '卵']);
+            $this->insert('recipe_steps', ['recipe_id' => $id, 'step_no' => 1, 'body' => '焼く']);
+            self::$pdo->exec("UPDATE recipes SET created_at = NOW() - INTERVAL {$age} WHERE id = {$id}");
+            return $id;
+        };
+        $old = $add($this->userId, '721 HOUR');
+        $kept = [$add($this->userId, '719 HOUR'), $add($this->userId, '60 DAY', 1), $add($other, '60 DAY')];
+
+        $this->suggest();
+
+        $left = self::$pdo->query("SELECT id FROM recipes WHERE title = '前の料理' ORDER BY id")->fetchAll(PDO::FETCH_COLUMN);
+        $this->assertEquals($kept, $left);
+        foreach (['recipe_ingredients', 'recipe_steps'] as $table) {
+            $this->assertSame(0, (int)self::$pdo->query("SELECT COUNT(*) FROM {$table} WHERE recipe_id = {$old}")->fetchColumn());
+        }
+    }
+
     public function test_F2_11_a_question_hides_ingredients_and_steps(): void
     {
         $avoidedId = $this->avoided->add($this->userId, '小麦', 'allergy')['id'];
