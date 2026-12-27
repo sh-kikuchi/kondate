@@ -18,7 +18,7 @@ class StatusService {
      */
     public function aiStatus(): array {
         $isFake = RecipeGeneratorFactory::usesFake();
-        $available = $isFake || trim($_ENV['AI_API_KEY'] ?? '') !== '';
+        $available = $isFake || RecipeGeneratorFactory::usesGemini();
 
         return [
             'ai_available' => $available,

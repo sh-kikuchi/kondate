@@ -50,7 +50,7 @@ class QuickDishControllerTest extends TestCase
 
     public function test_each_failure_has_its_own_status_and_reasons(): void
     {
-        foreach (['NO_RECIPE' => 422, 'LIMIT' => 429, 'NETWORK' => 502, 'AI_UNAVAILABLE' => 503, 'TIMEOUT' => 504] as $code => $expected) {
+        foreach (['NO_RECIPE' => 422, 'LIMIT' => 429, 'NETWORK' => 502, 'REFUSED' => 502, 'AI_UNAVAILABLE' => 503, 'BUSY' => 503, 'TIMEOUT' => 504] as $code => $expected) {
             [$status, $body] = $this->call(['recipes' => [], 'failure' => $code, 'reasons' => ['こういう理由です。']]);
 
             $this->assertSame($expected, $status);

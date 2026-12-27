@@ -15,7 +15,9 @@ class QuickDishController extends ApiController {
         'NO_RECIPE' => [422, 'Unprocessable Content', '条件に合う料理を作れませんでした。食材か難易度を変えて、もう一度試してください。'],
         'LIMIT' => [429, 'Too Many Requests', '今日はもう、料理を考えられません。'],
         'NETWORK' => [502, 'Bad Gateway', '料理を考えられませんでした。'],
+        'REFUSED' => [502, 'Bad Gateway', '料理を考えられませんでした。'],
         'AI_UNAVAILABLE' => [503, 'Service Unavailable', '料理を考えられませんでした。管理する人に、AIの設定を頼んでください。'],
+        'BUSY' => [503, 'Service Unavailable', '料理を考えられませんでした。'],
         'TIMEOUT' => [504, 'Gateway Timeout', '料理を考えられませんでした。'],
     ];
 

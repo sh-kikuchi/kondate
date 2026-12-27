@@ -9,7 +9,7 @@ use InvalidArgumentException;
  */
 class DifficultyCheck implements RecipeCheck {
     /** @var array<string, array{minutes: int, steps: ?int}> 難易度ごとの上限。nullは上限なし */
-    private const LIMITS = [
+    public const LIMITS = [
         'simple' => ['minutes' => 15, 'steps' => 5],
         'normal' => ['minutes' => 40, 'steps' => null],
     ];

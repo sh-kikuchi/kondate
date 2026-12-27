@@ -40,7 +40,7 @@ class QuickDishService extends Service {
      * @param string[] $onHand 手元の食材の名前
      * @param string $difficulty 難易度（simple：シンプル、normal：ふつう）
      * @return array{recipes: array, failure: ?string, reasons: string[]}
-     *     保存した案の要約、案がないときの種類（AI_UNAVAILABLE、LIMIT、NO_RECIPE、TIMEOUT、NETWORK）と理由
+     *     保存した案の要約、案がないときの種類（AI_UNAVAILABLE、LIMIT、NO_RECIPE、TIMEOUT、NETWORK、BUSY、REFUSED）と理由
      * @throws Throwable 保存に失敗したとき
      */
     public function suggest(int $userId, array $onHand, string $difficulty): array {
@@ -67,7 +67,7 @@ class QuickDishService extends Service {
         $this->calls->finish($ids, $result['calls'], $result['usages']);
 
         // 上限のせいで作り直せなかったときは、条件を変えても無駄なので、上限の理由を先に出す
-        if ($result['failure'] === 'NO_RECIPE' && $limitReason !== null) {
+        if ($result['failure'] === 'NO_RECIPE' && $limitReason !== null && count($result['calls']) === count($ids)) {
             return ['recipes' => [], 'failure' => 'LIMIT', 'reasons' => [$limitReason, ...$result['reasons']]];
         }
 

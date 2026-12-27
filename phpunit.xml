@@ -15,6 +15,7 @@
         <env name="DB_NAME" value="kondate_test" force="true"/>
         <!-- Tests must not depend on the AI settings in .env -->
         <env name="AI_PROVIDER" value="" force="true"/>
+        <env name="AI_API_KEY" value="" force="true"/>
         <env name="AI_FAKE_ANSWERS" value="" force="true"/>
     </php>
 

@@ -22,20 +22,23 @@ class RecipeSuggestionService {
     /** @var int 考える役を呼ぶ回数の上限（最初の1回と、作り直し2回） */
     public const MAX_ATTEMPTS = 3;
 
+    /** @var int 作り直しを始めてよい秒数。最初に頼んでから、これを過ぎたら作り直さない */
+    private const RETRY_WITHIN = 60;
+
     /** @var int 返す案の数の上限 */
     private const MAX_SUGGESTIONS = 3;
 
     /**
      * 案を作る。1件も残らなければ、落ちた理由を添えて作り直させる。
      *
-     * 時間超過と通信エラーでは、作り直さない。待ち時間が何倍にもなるため。
+     * 答えを受け取れなかったときは、作り直さない。待ち時間が何倍にもなるため。
      *
      * @param RecipeGenerator $generator 考える役
      * @param RecipeConditions $conditions 条件
      * @param int $maxAttempts 考える役を呼ぶ回数の上限。1日の上限が近いときに減らす
      * @return array{suggestions: array<int, array{recipe: array, check: CheckResult}>, failure: ?string, reasons: string[], calls: string[], usages: array}
-     *     検査を通った案、案がないときの種類（NO_RECIPE、TIMEOUT、NETWORK）と理由、
-     *     考える役を呼んだ1回ごとの結果（ok、rejected：検査で全部落ちた、unreadable：読めない、timeout、network）、
+     *     検査を通った案、案がないときの種類（NO_RECIPE、TIMEOUT、NETWORK、BUSY、REFUSED）と理由、
+     *     考える役を呼んだ1回ごとの結果（ok、rejected：検査で全部落ちた、unreadable：読めない、timeout、network、busy、refused）、
      *     1回ごとの使用量（分からなければnull）
      */
     public function suggest(RecipeGenerator $generator, RecipeConditions $conditions, int $maxAttempts = self::MAX_ATTEMPTS): array {
@@ -44,6 +47,7 @@ class RecipeSuggestionService {
         $reasons = [];
         $calls = [];
         $usages = [];
+        $startedAt = $this->now();
 
         for ($attempt = 1; $attempt <= $maxAttempts; $attempt++) {
             try {
@@ -58,9 +62,21 @@ class RecipeSuggestionService {
                 return $this->result(array_slice($suggestions, 0, self::MAX_SUGGESTIONS), null, [], [...$calls, 'ok'], $usages);
             }
             $calls[] = $recipes === [] ? 'unreadable' : 'rejected';
+            if ($this->now() - $startedAt >= self::RETRY_WITHIN) {
+                break;
+            }
         }
 
         return $this->result([], 'NO_RECIPE', $reasons, $calls, $usages);
+    }
+
+    /**
+     * 今の時刻を返す。テストで差し替えられるように分けている。
+     *
+     * @return float 秒
+     */
+    protected function now(): float {
+        return microtime(true);
     }
 
     /**

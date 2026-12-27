@@ -82,9 +82,10 @@ erDiagram
 - **1日の上限**：`AiCallService` が、呼ぶ前に `llm_logs` へ枠を取り、使わなかった分を返す。上限はAIごとに数え、DBの時計で0時に戻る。回数は `AI_DAILY_LIMIT_PER_USER` と `AI_DAILY_LIMIT_TOTAL` で変える
 - `FakeRecipeGenerator` は、`.env` に `AI_PROVIDER=fake` と書いたときだけ使う。返す答えは `AI_FAKE_ANSWERS` で選ぶ
 - 考える役の答えは、必ず `RecipeSuggestionService` で検査に通す。1件も残らなければ、理由を添えて2回まで作り直す
-- 時間超過と通信エラーでは作り直さず、すぐに理由を出す。何倍も待たせないため
+- 答えを受け取れなかったときは作り直さず、すぐに理由を出す。返事を待つのは1回60秒まで。頼んでから60秒を過ぎたら、作り直しも始めない
 - API呼び出し中のエラーは `SavedRecipeGenerator` に切り替え、画面に理由を出す
-- どのAIのAPIを使うかは、契約するときに決める。違いは `ApiRecipeGenerator` の中に閉じ込める
+- 本物のAIは、Gemini 3.8 Flashの無料枠を使う。違いは `ApiRecipeGenerator` の中に閉じ込め、依頼文は `RecipePrompt` に置く
+- **AIに送らないもの**：使う人の情報、IDの番号、アレルギーか好き嫌いかの区別。無料枠に送った内容は、Googleの製品改善に使われ、人が読むこともあるため。避けたい食材は「使わない言葉」としてだけ送る
 - 手貼り版（指示文を自分でチャットに貼る方式）は作らない。必要になったら実装を1つ足す
 
 ### AIに任せる範囲
@@ -169,6 +170,7 @@ GhostPHPのルーターは `/menus/3` のような可変のパスと、ハイフ
 | `NO_RECIPE`（作り直しても検査を通らない） | 422 |
 | `LIMIT`（1日の上限に達した。作り直しの途中も含む） | 429 |
 | `NETWORK`、`TIMEOUT` | 502、504 |
+| `REFUSED`（キーやモデル名の間違いなど）、`BUSY`（AIの会社が決めた回数の超過） | 502、503 |
 | `AI_UNAVAILABLE` | 503 |
 
 ## 7. 画面

@@ -58,6 +58,7 @@ class StatusControllerTest extends TestCase
     public function test_api_key_is_never_in_the_response(): void
     {
         $_ENV['AI_API_KEY'] = 'dummy-secret-key';
+        $_ENV['AI_PROVIDER'] = 'gemini';
 
         $body = $this->show();
 

@@ -1,6 +1,7 @@
 <?php
 
 use PHPUnit\Framework\TestCase;
+use app\generators\ApiRecipeGenerator;
 use app\generators\FakeRecipeGenerator;
 use app\generators\GeneratorException;
 use app\generators\RecipeConditions;
@@ -38,6 +39,18 @@ class RecipeGeneratorFactoryTest extends TestCase
         $_ENV['AI_PROVIDER'] = 'fake';
 
         $this->assertInstanceOf(FakeRecipeGenerator::class, (new RecipeGeneratorFactory())->create());
+    }
+
+    public function test_gemini_needs_both_the_name_and_the_key(): void
+    {
+        $_ENV['AI_API_KEY'] = 'dummy-key';
+        $this->assertNull((new RecipeGeneratorFactory())->create());
+
+        $_ENV['AI_PROVIDER'] = 'gemini';
+        $this->assertInstanceOf(ApiRecipeGenerator::class, (new RecipeGeneratorFactory())->create());
+
+        $_ENV['AI_API_KEY'] = ' ';
+        $this->assertNull((new RecipeGeneratorFactory())->create());
     }
 
     public function test_answers_of_the_fake_can_be_chosen(): void

@@ -212,6 +212,25 @@ class RecipeSuggestionServiceTest extends TestCase
         $this->assertCount(2, $result['calls']);
     }
 
+    public function test_no_retry_starts_after_60_seconds(): void
+    {
+        foreach ([59 => 2, 60 => 1] as $seconds => $calls) {
+            $service = new class ($seconds) extends RecipeSuggestionService {
+                private int $time = 0;
+                public function __construct(private int $seconds) {}
+                protected function now(): float
+                {
+                    // 最初に0、次から指定の秒を返す
+                    return $this->time++ === 0 ? 0 : $this->seconds;
+                }
+            };
+            $result = $service->suggest(new FakeRecipeGenerator(['broken_json', 'correct']), $this->conditions());
+
+            $this->assertCount($calls, $result['calls']);
+            $this->assertSame($calls === 2 ? null : 'NO_RECIPE', $result['failure']);
+        }
+    }
+
     public function test_each_call_reports_its_tokens_unless_it_failed(): void
     {
         $answers = ['', null];

@@ -34,6 +34,7 @@ cd frontend && npm install
 
 `.env` のDB接続を、自分の環境に合わせて直します。
 AIを契約していなくても、`.env` に `AI_PROVIDER=fake` と書くと、開発用の偽物のAIで動きを試せます。
+本物のAI（Gemini）を使うときは、`AI_PROVIDER=gemini` と `AI_API_KEY` を書きます。
 AIのAPIキーは `.env` にだけ書きます。`.env.dev` はGitに入るので書かないでください。空のままでも動きます。
 
 MySQLに、普段使うDBとテスト用のDBを作ります。
