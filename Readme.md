@@ -11,6 +11,7 @@
 - [docs/glossary.md](docs/glossary.md)：用語と判定のルール
 - [docs/design.md](docs/design.md)：設計
 - [docs/tasks.md](docs/tasks.md)：作業の順番と完了条件
+- [docs/check-stage1.md](docs/check-stage1.md)：段階1の確認手順書
 - [docs/ai-log.md](docs/ai-log.md)：AIとの作業の記録
 - [CLAUDE.md](CLAUDE.md)：AIに渡す開発のルール
 
@@ -67,6 +68,9 @@ cd frontend && npm run dev   # 画面
 ```
 
 ブラウザで http://localhost:5173 を開きます。
+
+スマホから使うときは、`npm run dev` の代わりに `npm run phone` を動かし、`Network:` に出たアドレスを、同じWi-Fiにつないだスマホで開きます。
+通信は暗号化されないので、家のWi-Fiだけで使い、終わったら止めてください。
 
 リポジトリの直下をWebサーバーの公開フォルダに置かないでください。`.env` が外から見えるおそれがあります。
 
