@@ -12,6 +12,7 @@
 - [docs/design.md](docs/design.md)：設計
 - [docs/tasks.md](docs/tasks.md)：作業の順番と完了条件
 - [docs/check-stage1.md](docs/check-stage1.md)：段階1の確認手順書
+- [docs/deploy.md](docs/deploy.md)：サーバーに置く手順と、片付ける手順
 - [docs/ai-log.md](docs/ai-log.md)：AIとの作業の記録
 - [CLAUDE.md](CLAUDE.md)：AIに渡す開発のルール
 

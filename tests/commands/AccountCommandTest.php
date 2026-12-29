@@ -37,6 +37,17 @@ class AccountCommandTest extends TestCase
         }
     }
 
+    public function test_sql_goes_to_a_file_and_the_password_to_the_screen(): void
+    {
+        $file = tempnam(sys_get_temp_dir(), 'kondate');
+        [$code, $output] = $this->runCommand(['sql', 'hanako', 'はなこ', $file], ['createSql' => ['password' => 'new-password', 'sql' => 'INSERT']]);
+        $written = file_get_contents($file);
+        unlink($file);
+
+        $this->assertSame([0, 'INSERT'], [$code, $written]);
+        $this->assertSame(1, substr_count($output, 'new-password'));
+    }
+
     public function test_failures_say_what_happened(): void
     {
         [$code, $output] = $this->runCommand(['create', 'hanako', 'はなこ'], ['create' => null]);

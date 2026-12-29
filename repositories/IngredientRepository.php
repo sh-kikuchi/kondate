@@ -11,7 +11,7 @@ class IngredientRepository extends Repository {
     /**
      * @var string[] 最初から入れておく常備品の名前
      */
-    private const STAPLES = ['塩', '砂糖', '醤油', '味噌', '酒', 'みりん', '酢', 'サラダ油', 'こしょう'];
+    public const STAPLES = ['塩', '砂糖', '醤油', '味噌', '酒', 'みりん', '酢', 'サラダ油', 'こしょう'];
 
     /**
      * 使うテーブルを決める。

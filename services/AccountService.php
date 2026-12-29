@@ -31,13 +31,7 @@ class AccountService extends Service {
      * @throws Throwable 保存に失敗したとき
      */
     public function create(string $loginName, string $displayName): ?string {
-        $loginName = strtolower($loginName);
-        if (preg_match('/\A[a-z0-9]{1,30}\z/', $loginName) !== 1) {
-            throw new InvalidArgumentException('ログイン名は、1〜30文字の英数字にしてください。');
-        }
-        if (!mb_check_encoding($displayName, 'UTF-8') || mb_trim($displayName) === '' || mb_strlen(mb_trim($displayName)) > 50) {
-            throw new InvalidArgumentException('表示名は、1〜50文字にしてください。');
-        }
+        [$loginName, $displayName] = $this->validNames($loginName, $displayName);
         if ($this->users->findByLoginName($loginName) !== null) {
             return null;
         }
@@ -47,7 +41,7 @@ class AccountService extends Service {
         try {
             $this->users->create([
                 'login_name' => $loginName,
-                'display_name' => mb_trim($displayName),
+                'display_name' => $displayName,
                 'password_hash' => AuthService::hash($password),
             ]);
             $this->ingredients->addStaples($this->users->findByLoginName($loginName)['id']);
@@ -58,6 +52,54 @@ class AccountService extends Service {
         }
 
         return $password;
+    }
+
+    /**
+     * アカウントと常備品を作るSQLを返す。DBには書かない。
+     *
+     * コマンドを使えないサーバーで、phpMyAdminに貼って使う。
+     *
+     * @param string $loginName ログイン名。大文字は小文字にそろえる
+     * @param string $displayName 表示名
+     * @return array{password: string, sql: string} 自動で作ったパスワードと、SQL
+     * @throws InvalidArgumentException 名前の形が正しくないとき
+     */
+    public function createSql(string $loginName, string $displayName): array {
+        [$loginName, $displayName] = $this->validNames($loginName, $displayName);
+        $password = $this->randomPassword();
+        $hash = AuthService::hash($password);
+        $displayName = str_replace(['\\', "'"], ['\\\\', "''"], $displayName);
+
+        $staples = array_map(
+            fn (string $name) => "SELECT id, '{$name}', 1 FROM users WHERE login_name = '{$loginName}'",
+            IngredientRepository::STAPLES
+        );
+
+        return [
+            'password' => $password,
+            'sql' => "INSERT INTO users (login_name, display_name, password_hash) VALUES ('{$loginName}', '{$displayName}', '{$hash}');\n"
+                . "INSERT INTO ingredients (user_id, name, is_staple)\n" . implode("\nUNION ALL ", $staples) . ";\n",
+        ];
+    }
+
+    /**
+     * ログイン名と表示名を確かめ、形をそろえる。
+     *
+     * @param string $loginName ログイン名
+     * @param string $displayName 表示名
+     * @return array{string, string} 小文字のログイン名と、前後の空白を除いた表示名
+     * @throws InvalidArgumentException 名前の形が正しくないとき
+     */
+    private function validNames(string $loginName, string $displayName): array {
+        $loginName = strtolower($loginName);
+        if (preg_match('/\A[a-z0-9]{1,30}\z/', $loginName) !== 1) {
+            throw new InvalidArgumentException('ログイン名は、1〜30文字の英数字にしてください。');
+        }
+        if (!mb_check_encoding($displayName, 'UTF-8') || mb_trim($displayName) === '' || mb_strlen(mb_trim($displayName)) > 50) {
+            throw new InvalidArgumentException('表示名は、1〜50文字にしてください。');
+        }
+
+        return [$loginName, mb_trim($displayName)];
     }
 
     /**

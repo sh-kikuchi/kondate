@@ -14,6 +14,8 @@ class AccountCommand {
         使い方
           php account create <ログイン名> <表示名>   アカウントを作る
           php account reset <ログイン名>             パスワードを付け直し、ログインの停止を解く
+          php account sql <ログイン名> <表示名> <ファイル>
+                                             手元のDBには書かず、公開先で使うSQLをファイルに作る
 
         TEXT;
 
@@ -26,7 +28,7 @@ class AccountCommand {
     /**
      * コマンドを実行し、結果を表示する。
      *
-     * @param string[] $args コマンドの引数（create か reset と、名前）
+     * @param string[] $args コマンドの引数（create・reset・sql と、名前など）
      * @return int 終了コード。成功なら0、失敗なら1
      */
     public function run(array $args): int {
@@ -40,11 +42,30 @@ class AccountCommand {
                     $this->service->resetPassword($args[1]),
                     "ログイン名「{$args[1]}」が見つかりません。入力を確かめてください。"
                 ),
+                ['sql', 4] => $this->writeSql($args[1], $args[2], $args[3]),
                 default => $this->fail(self::USAGE),
             };
         } catch (InvalidArgumentException $e) {
             return $this->fail($e->getMessage());
         }
+    }
+
+    /**
+     * アカウントを作るSQLをファイルに書き、パスワードを表示する。
+     *
+     * @param string $loginName ログイン名
+     * @param string $displayName 表示名
+     * @param string $file 書くファイル
+     * @return int 終了コード
+     * @throws InvalidArgumentException 名前の形が正しくないとき
+     */
+    private function writeSql(string $loginName, string $displayName, string $file): int {
+        ['password' => $password, 'sql' => $sql] = $this->service->createSql($loginName, $displayName);
+        if (@file_put_contents($file, $sql) === false) {
+            return $this->fail("「{$file}」に書けません。フォルダがあるか確かめてください。");
+        }
+
+        return $this->show($password, '');
     }
 
     /**
