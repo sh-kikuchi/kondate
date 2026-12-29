@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // 属性に直接書くと、Viteがファイルの読み込みに変え、テストで読めなくなる
-const icon = '/favicon.svg'
+const icon = `${import.meta.env.BASE_URL}favicon.svg`
 </script>
 
 <template>

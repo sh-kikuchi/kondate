@@ -5,8 +5,9 @@
  *
  * 使う人ごとの、常備品と値段の一覧で、すべての食材を登録する場所ではない。
  *
- * 文字の比べ方は、どのテーブルも utf8mb4_0900_bin にする。MySQLの標準では
+ * 文字の比べ方は、どのテーブルも utf8mb4_bin にする。MySQLの標準では
  * 「こま」と「ごま」が同じ言葉になり、アレルギーの判定を誤るため。
+ * utf8mb4_0900_bin はMySQL 8だけのもので、公開先のMySQL 5.7やMariaDBでは使えない。
  */
 class IngredientsTable {
     /**
@@ -26,6 +27,6 @@ class IngredientsTable {
             PRIMARY KEY (id),
             UNIQUE KEY uq_ingredients_name (user_id, name),
             FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
-        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_bin";
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin";
     }
 }

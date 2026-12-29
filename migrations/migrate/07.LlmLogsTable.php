@@ -23,6 +23,6 @@ class LlmLogsTable {
             PRIMARY KEY (id),
             KEY idx_llm_logs_created_at (created_at),
             FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
-        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_bin";
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin";
     }
 }

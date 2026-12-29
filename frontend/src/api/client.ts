@@ -48,7 +48,7 @@ export async function api<T>(method: Method, path: string, body: object = {}): P
 }
 
 async function send<T>(method: Method, path: string, body: object = {}): Promise<T> {
-  const url = `/api/${path}`
+  const url = `${import.meta.env.BASE_URL}api/${path}`
   const response = await (
     method === 'GET'
       ? fetch(url)

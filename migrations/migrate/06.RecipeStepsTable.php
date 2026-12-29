@@ -20,6 +20,6 @@ class RecipeStepsTable {
             PRIMARY KEY (id),
             UNIQUE KEY uq_recipe_steps_step_no (recipe_id, step_no),
             FOREIGN KEY (recipe_id) REFERENCES recipes (id) ON DELETE CASCADE
-        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_bin";
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin";
     }
 }

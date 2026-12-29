@@ -47,6 +47,15 @@ class MigrationTest extends DatabaseTestCase
         $this->insert('avoided_words', ['avoided_ingredient_id' => $wheat, 'word' => '豚こま', 'verdict' => 'ng']);
     }
 
+    public function test_every_table_uses_a_collation_that_mysql_5_7_and_mariadb_also_have(): void
+    {
+        $collations = self::$pdo->query(
+            'SELECT DISTINCT table_collation FROM information_schema.tables WHERE table_schema = DATABASE()'
+        )->fetchAll(PDO::FETCH_COLUMN);
+
+        $this->assertSame(['utf8mb4_bin'], $collations);
+    }
+
     public function test_similar_words_are_different(): void
     {
         $id = $this->insert('avoided_ingredients', ['user_id' => $this->userId, 'name' => 'ごま', 'kind' => 'allergy']);

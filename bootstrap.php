@@ -2,6 +2,7 @@
 
 use ghostphp\aura\AutoloadManager;
 use ghostphp\aura\Template;
+use ghostphp\aura\https\HttpRequest;
 use ghostphp\aura\https\Redirect;
 use ghostphp\aura\Path;
 
@@ -33,6 +34,13 @@ use ghostphp\aura\Path;
 // ログやマイグレーションの場所を決める基準。vendor/ の中の aura からは、アプリの場所が分からないため
 Path::setBasePath(__DIR__);
 
+// エラーは画面に出さず、ログに残す。DBの場所やファイルの場所が、外の人に見えるため
+if (PHP_SAPI !== 'cli') {
+    ini_set('display_errors', '0');
+    ini_set('log_errors', '1');
+    ini_set('error_log', Path::logs('log_php_errors.log'));
+}
+
 // Initialize autoloader
 $autoloader = new AutoloadManager();
 
@@ -46,6 +54,13 @@ ini_set('session.cookie_httponly', '1');     // 画面のスクリプトからCo
 ini_set('session.cookie_samesite', 'Lax');   // ほかのサイトからの送信にCookieを付けない
 ini_set('session.cookie_secure', empty($_SERVER['HTTPS']) ? '0' : '1');
 ini_set('session.gc_maxlifetime', '3600');   // Session クラスの期限（1時間）に合わせる
+ini_set('session.name', 'kondate_session');  // 同じドメインのほかのアプリと、Cookieを取り合わない
+
+// Session クラスに任せると、Cookieがドメイン全体に効く。先に始めて、kondateのフォルダだけにする
+if (PHP_SAPI !== 'cli') {
+    ini_set('session.cookie_path', HttpRequest::basePath() . '/');
+    session_start();
+}
 
 // Register directories for autoloading
 $autoloader->registerDir(__DIR__ . '/config');

@@ -20,6 +20,6 @@ class AvoidedIngredientsTable {
             PRIMARY KEY (id),
             UNIQUE KEY uq_avoided_ingredients_name (user_id, name),
             FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
-        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_bin";
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin";
     }
 }

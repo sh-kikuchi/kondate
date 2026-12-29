@@ -34,6 +34,16 @@ describe('api', () => {
     expect(sentBody(mock, 2)).toEqual({ csrf_token: 'second' })
   })
 
+  it('どのフォルダに置いても、画面と同じフォルダのAPIを呼ぶ', async () => {
+    vi.stubEnv('BASE_URL', './')
+    const mock = stubFetch(Response.json({}))
+
+    await api('GET', 'status')
+    vi.unstubAllEnvs()
+
+    expect(mock.mock.calls[0]![0]).toBe('./api/status')
+  })
+
   it('トークンが古ければ、取り直して1回だけ送り直す', async () => {
     const mock = stubFetch(
       error(403, 'INVALID_TOKEN'),
